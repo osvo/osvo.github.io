@@ -161,7 +161,7 @@
         sample: (rng) => 1 + Math.floor(rng() * 6), ticks: [1, 2, 3, 4, 5, 6] },
       { key: "exp", label: "Exponencial", mu: 2.0, sigma: 2.0, xmin: 0, xmax: 8,
         sample: (rng) => -2 * Math.log(Math.max(1e-9, 1 - rng())), ticks: [0, 2, 4, 6, 8] },
-      { key: "u", label: "Bimodal en U", mu: 3.5, sigma: Math.sqrt(5 / 2), xmin: 1, xmax: 6,
+      { key: "u", label: "Bimodal en U", mu: 3.5, sigma: Math.sqrt(2.1 * 2.1 + 0.8 * 0.8 / 12), xmin: 1, xmax: 6, /* mitad U(1,0; 1,8) y mitad U(5,2; 6,0) */
         sample: (rng) => (rng() < 0.5 ? 1.4 : 5.6) + (rng() - 0.5) * 0.8, ticks: [1, 2, 3, 4, 5, 6] },
       { key: "bern", label: "Bernoulli (0,2)", mu: 0.2, sigma: Math.sqrt(0.16), xmin: 0, xmax: 1,
         sample: (rng) => (rng() < 0.2 ? 1 : 0), ticks: [0, 0.2, 0.4, 0.6, 0.8, 1] }
@@ -852,7 +852,7 @@
       add(plot, "line", { x1: X(RA.mean).toFixed(1), y1: 24, x2: X(RA.mean).toFixed(1), y2: 96, stroke: K_PAL.azul, "stroke-width": 3 });
       add(plot, "text", { x: (X(RA.mean) - 8).toFixed(1), y: 22, "text-anchor": "end", "font-size": 19, "font-weight": 700, fill: K_PAL.azul }, `A · x̄ = ${fmt(RA.mean, 2)}`);
       add(plot, "line", { x1: X(meanB).toFixed(1), y1: 112, x2: X(meanB).toFixed(1), y2: 182, stroke: K_PAL.ocre, "stroke-width": 3, "stroke-dasharray": "8 5" });
-      add(plot, "text", { x: (X(meanB) + 8).toFixed(1), y: 112, "font-size": 19, "font-weight": 700, fill: K_PAL.ocre }, `B · ȳ = ${fmt(meanB, 2)}`);
+      add(plot, "text", { x: (X(meanB) + 8).toFixed(1), y: 112, "font-size": 19, "font-weight": 700, fill: K_PAL.ocre }, `B · x̄ = ${fmt(meanB, 2)}`);
       [20, 24, 28, 32, 36].forEach((tk) => add(plot, "text", { x: X(tk).toFixed(1), y: 202, "text-anchor": "middle", class: "v-tick" }, String(tk)));
       add(plot, "line", { x1: left, y1: 218, x2: right, y2: 218, class: "v-divider" });
       const xd = (v) => left + (v + 6) / 9 * (right - left), yci = 266, coveredZero = lo <= 0 && 0 <= hi;
@@ -865,7 +865,7 @@
       add(plot, "line", { x1: left, y1: 294, x2: right, y2: 294, class: "v-axis" });
       [-6, -4, -2, 0, 2].forEach((tk) => add(plot, "text", { x: xd(tk).toFixed(1), y: 316, "text-anchor": "middle", class: "v-tick" }, fmtSigned(tk, 0)));
       add(plot, "text", { x: left, y: 240, "font-size": 17, "font-weight": 700, fill: K_PAL.tinta }, "IC 95 % para μ_A − μ_B");
-      result.textContent = `x̄ − ȳ = ${fmtSigned(dif, 2)} MPa · IC 95 %: [${fmtSigned(lo, 2)}; ${fmtSigned(hi, 2)}] · EE = ${fmt(se, 3)} MPa · gl ≈ ${fmt(nu, 2)}`;
+      result.textContent = `x̄_A − x̄_B = ${fmtSigned(dif, 2)} MPa · IC 95 %: [${fmtSigned(lo, 2)}; ${fmtSigned(hi, 2)}] · EE = ${fmt(se, 3)} MPa · gl ≈ ${fmt(nu, 2)}`;
       plot.setAttribute("aria-label", `Diferencia de medias ${fmtSigned(dif, 2)} e intervalo de confianza del 95 % de ${fmt(lo, 3)} a ${fmt(hi, 3)} MPa`);
     }
     ctl.input.addEventListener("input", redraw);
@@ -2733,7 +2733,7 @@
     redraw();
   }
 
-  /* ---------- Diagrama de caja interactivo: bigotes, vallas 1,5·RIC y atípico ---------- */
+  /* ---------- Diagrama de caja interactivo: bigotes, límites 1,5·RIC y atípico ---------- */
   function repartirEtiquetas(items, minX, maxX, gap) {
     const it = items.map((o) => ({ ...o, cx: o.x })).sort((a, b) => a.x - b.x);
     for (let vuelta = 0; vuelta < 60; vuelta++) {
@@ -2755,7 +2755,7 @@
     const dCtl = makeSlider(controls, "Mayor dato, x₍₂₀₎ (MPa)", "31.5", "44.0", "0.1", "34.3");
     const pBtns = [
       { label: "Original (34,3)", val: 34.3 },
-      { label: "En la valla (36,4)", val: 36.4 },
+      { label: "En el límite (35,9)", val: 35.9 },
       { label: "Atípico (41,0)", val: 41.0 }
     ].map((o) => {
       const b = controlButton(o.label, o.val === 34.3);
@@ -2771,8 +2771,9 @@
       const x20 = Number(dCtl.input.value); dCtl.output.textContent = fmt(x20, 1);
       pBtns.forEach(({ val, b }) => b.classList.toggle("is-active", Math.abs(x20 - val) < 0.06));
       const arr = baseData.slice(0, 19).concat([x20]).sort((a, b) => a - b), n = arr.length;
-      const q = (p) => { const pos = p * (n + 1), i = Math.floor(pos), f = pos - i; if (i < 1) return arr[0]; if (i >= n) return arr[n - 1]; return arr[i - 1] + f * (arr[i] - arr[i - 1]); };
-      const q1 = q(0.25), q2 = q(0.5), q3 = q(0.75), ric = q3 - q1, vInf = q1 - 1.5 * ric, vSup = q3 + 1.5 * ric;
+      /* Cuartiles: mediana de cada mitad (con n impar la mediana no entra en las mitades). */
+      const med = (a) => (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2, mitad = Math.floor(n / 2);
+      const q1 = med(arr.slice(0, mitad)), q2 = med(arr), q3 = med(arr.slice(n - mitad)), ric = q3 - q1, vInf = q1 - 1.5 * ric, vSup = q3 + 1.5 * ric;
       const inliers = arr.filter((v) => v >= vInf && v <= vSup), outliers = arr.filter((v) => v < vInf || v > vSup);
       const wLo = inliers[0], wHi = inliers[inliers.length - 1];
 
@@ -2787,16 +2788,17 @@
       add(plot, "line", { x1: X(q2).toFixed(1), y1: y, x2: X(q2).toFixed(1), y2: y + h, stroke: K_PAL.rojo, "stroke-width": 4.5 });
       if (vSup <= xmax) {
         add(plot, "line", { x1: X(vSup).toFixed(1), y1: 42, x2: X(vSup).toFixed(1), y2: 248, stroke: K_PAL.ocre, "stroke-width": 2, "stroke-dasharray": "7 5" });
-        add(plot, "text", { x: X(vSup).toFixed(1), y: 34, "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: K_PAL.ocre }, `Valla sup. = ${fmt(vSup, 2)}`);
+        add(plot, "text", { x: X(vSup).toFixed(1), y: 34, "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: K_PAL.ocre }, `Límite sup. = ${fmt(vSup, 2)}`);
       }
       outliers.forEach((v) => {
         add(plot, "circle", { cx: X(v).toFixed(1), cy: y + h / 2, r: 8, fill: "#fff", stroke: K_PAL.rojo, "stroke-width": 3 });
         add(plot, "text", { x: X(v).toFixed(1), y: y + h / 2 - 16, "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: K_PAL.rojo }, `Atípico ${fmt(v, 1)}`);
       });
+      const fq = (v) => fmt(v, Math.abs(Math.round(v * 10) - v * 10) < 1e-6 ? 1 : 2);
       repartirEtiquetas([
-        { x: X(q1), text: `Q₁ = ${fmt(q1, 1)}`, color: K_PAL.azul },
-        { x: X(q2), text: `Q₂ = ${fmt(q2, 1)}`, color: K_PAL.rojo },
-        { x: X(q3), text: `Q₃ = ${fmt(q3, 1)}`, color: K_PAL.azul }
+        { x: X(q1), text: `Q₁ = ${fq(q1)}`, color: K_PAL.azul },
+        { x: X(q2), text: `Q₂ = ${fq(q2)}`, color: K_PAL.rojo },
+        { x: X(q3), text: `Q₃ = ${fq(q3)}`, color: K_PAL.azul }
       ].map((e) => ({ ...e, w: e.text.length * 10 })), left, right, 12).forEach((e) => {
         if (Math.abs(e.cx - e.x) > 2) add(plot, "path", { d: `M${e.cx.toFixed(1)} ${y - 26}L${e.x.toFixed(1)} ${y - 3}`, stroke: e.color, "stroke-width": 1.5, fill: "none" });
         add(plot, "text", { x: e.cx.toFixed(1), y: y - 32, "text-anchor": "middle", "font-size": 18, "font-weight": 700, fill: e.color }, e.text);
@@ -2806,7 +2808,7 @@
       add(plot, "line", { x1: left, y1: 256, x2: right, y2: 256, class: "v-axis" });
       [20, 25, 30, 35, 40, 45].forEach((tk) => add(plot, "text", { x: X(tk).toFixed(1), y: 280, "text-anchor": "middle", class: "v-tick" }, String(tk)));
       add(plot, "text", { x: (left + right) / 2, y: 310, "text-anchor": "middle", class: "v-axis-label" }, "resistencia, MPa");
-      result.textContent = `Q₁ = ${fmt(q1, 2)}, Q₂ = ${fmt(q2, 2)}, Q₃ = ${fmt(q3, 2)} · RIC = ${fmt(ric, 2)} · Valla superior = ${fmt(vSup, 2)} MPa` + (outliers.length ? " (atípico detectado)" : "");
+      result.textContent = `Q₁ = ${fmt(q1, 2)}, Q₂ = ${fmt(q2, 2)}, Q₃ = ${fmt(q3, 2)} · RIC = ${fmt(ric, 2)} · Límite superior = ${fmt(vSup, 2)} MPa` + (outliers.length ? " (atípico detectado)" : "");
     }
     dCtl.input.addEventListener("input", redraw);
     redraw();
@@ -2866,7 +2868,7 @@
       [-4, -3, -2, -1, 0, 1, 2, 3, 4].forEach((tk) => add(plot, "text", { x: X(tk).toFixed(1), y: bottom + 22, "text-anchor": "middle", class: "v-tick" }, fmtSigned(tk, 0)));
       add(plot, "text", { x: (left + right) / 2, y: 310, "text-anchor": "middle", class: "v-axis-label" }, "cuantil estandarizado (95 % central entre −t y +t)");
       const pctWider = (tC / zC - 1) * 100;
-      result.textContent = `ν = ${nu} (n = ${nu + 1}) · t₀,₀₂₅ = ${fmt(tC, 3)} frente a z₀,₀₂₅ = 1,960 (+${fmt(pctWider, 1)} % más ancho al 95 %)`;
+      result.textContent = `ν = ${nu} (n = ${nu + 1}) · t₀,₉₇₅ = ${fmt(tC, 3)} frente a z₀,₉₇₅ = 1,960 (+${fmt(pctWider, 1)} % más ancho al 95 %)`;
     }
     dfCtl.input.addEventListener("input", redraw);
     redraw();
@@ -3380,9 +3382,9 @@
       const lo = -4.2, hi = 4.2, left = 42, right = 606, top = 34, bottom = 262;
       const X = (v) => left + (v - lo) / (hi - lo) * (right - left), ymax = 0.56, Y = (v) => bottom - Math.min(v, ymax) / ymax * (bottom - top);
       const fn = kind === "sim" ? (x) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI)
-        : kind === "der" ? (x) => 1.5 * gammaDens((x + 2.4) * 1.1)
-        : kind === "izq" ? (x) => 1.5 * gammaDens((2.4 - x) * 1.1)
-        : (x) => 0.45 * Math.pow(1 + x * x / 2.2, -1.6);
+        : kind === "der" ? (x) => 1.1 * gammaDens((x + 2.4) * 1.1)
+        : kind === "izq" ? (x) => 1.1 * gammaDens((2.4 - x) * 1.1)
+        : (x) => 0.46875 * Math.pow(1 + x * x / 4, -3.5); /* t de Student con 6 g. l. estandarizada (varianza 1): exceso de curtosis 3 */
       plot.replaceChildren();
       if (kind === "curt") {
         let dN = ""; for (let i = 0; i <= 100; i++) { const x = lo + (hi - lo) * i / 100; dN += `${i ? "L" : "M"}${X(x).toFixed(1)} ${Y(Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI)).toFixed(1)}`; }
@@ -3390,8 +3392,8 @@
       }
       let d = ""; for (let i = 0; i <= 120; i++) { const x = lo + (hi - lo) * i / 120; d += `${i ? "L" : "M"}${X(x).toFixed(1)} ${Y(fn(x)).toFixed(1)}`; }
       add(plot, "path", { d, fill: "none", stroke: K_PAL.azul, "stroke-width": 3.5 });
-      const mk = kind === "der" ? [[-0.58, "Moda", K_PAL.verde, 20], [-0.1, "Med.", K_PAL.ocre, 46], [0.33, "Media", K_PAL.rojo, 72]]
-        : kind === "izq" ? [[-0.33, "Media", K_PAL.rojo, 72], [0.1, "Med.", K_PAL.ocre, 46], [0.58, "Moda", K_PAL.verde, 20]]
+      const mk = kind === "der" ? [[-0.58, "Moda", K_PAL.verde, 20], [0.03, "Med.", K_PAL.ocre, 46], [0.33, "Media", K_PAL.rojo, 72]]
+        : kind === "izq" ? [[-0.33, "Media", K_PAL.rojo, 72], [-0.03, "Med.", K_PAL.ocre, 46], [0.58, "Moda", K_PAL.verde, 20]]
         : [[0, "Media = Mediana = Moda", K_PAL.verde, 20]];
       mk.forEach(([xm, txt, col, yt]) => {
         add(plot, "line", { x1: X(xm).toFixed(1), y1: yt + 6, x2: X(xm).toFixed(1), y2: bottom, stroke: col, "stroke-width": 2.2, "stroke-dasharray": "5 4" });
@@ -3450,11 +3452,11 @@
 
   /* ---------- 11. Asimetría del intervalo χ² para la varianza σ² ---------- */
   function icChi2Asimetria(host) {
-    const M = mathApi(), s2 = 0.286;
+    const M = mathApi(), s2 = 2.576 / 9; /* s² de las semillas: 0,2862 */
     const widget = el("div", "widget widget-icchi2");
     const controls = el("div", "widget-controls slider-control");
     const nCtl = makeSlider(controls, "Tamaño de muestra, n", "5", "30", "1", "10");
-    const bSem = controlButton("Semillas (n = 10, s² = 0,286)", true);
+    const bSem = controlButton("Semillas (n = 10, s² = 0,2862)", true);
     controls.appendChild(bSem);
     const plot = makeSvg("0 0 640 315", "Densidad χ² con colas del 2,5 % e intervalo asimétrico para la varianza");
     const result = el("p", "widget-result");
@@ -3480,8 +3482,9 @@
       let cur = ""; for (let i = 0; i <= 120; i++) { const v = Math.max(0.02, xMax * i / 120); cur += `${i ? "L" : "M"}${Xc(v).toFixed(1)} ${Yc(pdf(v)).toFixed(1)}`; }
       add(plot, "path", { d: cur, fill: "none", stroke: K_PAL.tinta, "stroke-width": 2.8 });
       add(plot, "line", { x1: left, y1: b1, x2: right, y2: b1, class: "v-axis" });
-      add(plot, "text", { x: Xc(chiLo), y: b1 + 20, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: K_PAL.morado }, `χ²₀,₉₇₅=${fmt(chiLo, 2)}`);
-      add(plot, "text", { x: Xc(chiHi), y: b1 + 20, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: K_PAL.ocre }, `χ²₀,₀₂₅=${fmt(chiHi, 2)}`);
+      /* Notación de la tabla acumulada del curso: el subíndice es el área a la izquierda. */
+      add(plot, "text", { x: Xc(chiLo), y: b1 + 20, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: K_PAL.morado }, `χ²₀,₀₂₅=${fmt(chiLo, 3)}`);
+      add(plot, "text", { x: Xc(chiHi), y: b1 + 20, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: K_PAL.ocre }, `χ²₀,₉₇₅=${fmt(chiHi, 3)}`);
 
       // Intervalo inferior resultante para σ²
       const icL = nu * s2 / chiHi, icU = nu * s2 / chiLo, vMax = Math.max(1.2, icU * 1.18);
@@ -3491,7 +3494,7 @@
       add(plot, "circle", { cx: Xv(s2).toFixed(1), cy: yBar, r: 7, fill: K_PAL.verde });
       add(plot, "text", { x: Xv(icL).toFixed(1), y: yBar - 14, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: K_PAL.ocre }, `${fmt(icL, 3)} (÷ χ² mayor)`);
       add(plot, "text", { x: Xv(icU).toFixed(1), y: yBar - 14, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: K_PAL.morado }, `${fmt(icU, 3)} (÷ χ² menor)`);
-      add(plot, "text", { x: Xv(s2).toFixed(1), y: yBar + 20, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: K_PAL.verde }, `s²=${fmt(s2, 3)}`);
+      add(plot, "text", { x: Xv(s2).toFixed(1), y: yBar + 20, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: K_PAL.verde }, `s²=${fmt(s2, 4)}`);
       add(plot, "text", { x: (left + right) / 2, y: 304, "text-anchor": "middle", class: "v-axis-label" }, "intervalo del 95 % para σ² (cola derecha más larga que la izquierda)");
       result.textContent = `ν = ${nu}: IC del 95 % para σ² = [${fmt(icL, 3)}; ${fmt(icU, 3)}] · razón (sup − s²) / (s² − inf) = ${fmt((icU - s2) / (s2 - icL), 1)}×`;
     }

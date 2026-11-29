@@ -42,8 +42,11 @@
   function resumen(data) {
     const x = [...data].sort((a, b) => a - b), n = x.length, mean = x.reduce((a, b) => a + b, 0) / n;
     const s2 = x.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (n - 1);
+    /* Percentiles: posición p(n + 1) con interpolación (PERCENTIL.EXC). */
     const q = (p) => { const pos = p * (n + 1), i = Math.floor(pos), f = pos - i; if (i < 1) return x[0]; if (i >= n) return x[n - 1]; return x[i - 1] + f * (x[i] - x[i - 1]); };
-    return { x, n, mean, s2, s: Math.sqrt(s2), min: x[0], max: x[n - 1], median: q(0.5), q1: q(0.25), q3: q(0.75), q };
+    /* Cuartiles del curso: mediana de cada mitad; con n impar la mediana no entra en ninguna mitad. */
+    const med = (a) => (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2, h = Math.floor(n / 2);
+    return { x, n, mean, s2, s: Math.sqrt(s2), min: x[0], max: x[n - 1], median: med(x), q1: med(x.slice(0, h)), q3: med(x.slice(n - h)), q };
   }
 
   /* ---------- Figuras ---------- */
@@ -147,6 +150,7 @@
     const inliers = r.x.filter((v) => v >= lower && v <= upper);
     const lowWhisker = inliers[0], highWhisker = inliers[inliers.length - 1];
     const outliers = r.x.filter((v) => v < lower || v > upper);
+    const cq = (v) => co(v, Math.abs(Math.round(v * 10) - v * 10) < 1e-6 ? 1 : 2);
     const t = (v, text, color, dy) => `<text x="${X(v).toFixed(1)}" y="${dy}" text-anchor="middle" font-size="21" font-weight="700" fill="${color}" ${halo}>${text}</text>`;
     let s = `<svg viewBox="0 0 ${W} ${HH}" role="img" aria-label="Diagrama de caja: bigotes hasta el dato observado más extremo dentro de 1,5 veces el rango intercuartílico; ${outliers.length} valores atípicos">`;
     s += `<path d="M${X(lowWhisker).toFixed(1)} ${y + h / 2}H${X(r.q1).toFixed(1)}M${X(r.q3).toFixed(1)} ${y + h / 2}H${X(highWhisker).toFixed(1)}M${X(lowWhisker).toFixed(1)} ${y + 22}v${h - 44}M${X(highWhisker).toFixed(1)} ${y + 22}v${h - 44}" stroke="${K.tinta}" stroke-width="3" fill="none"/>`;
@@ -156,9 +160,9 @@
     s += t(lowWhisker, "bigote " + co(lowWhisker, 1), K.tinta, y + h + 38) + t(highWhisker, "bigote " + co(highWhisker, 1), K.tinta, y + h + 38);
     // Cuartiles en una sola fila sobre la caja; si se tocan, se separan y una línea fina señala su valor.
     const etiquetas = repartirEtiquetas([
-      { x: X(r.q1), text: "Q₁ = " + co(r.q1, 1), color: K.azul },
-      { x: X(r.median), text: "Q₂ = " + co(r.median, 1), color: K.rojo },
-      { x: X(r.q3), text: "Q₃ = " + co(r.q3, 1), color: K.azul }
+      { x: X(r.q1), text: "Q₁ = " + cq(r.q1), color: K.azul },
+      { x: X(r.median), text: "Q₂ = " + cq(r.median), color: K.rojo },
+      { x: X(r.q3), text: "Q₃ = " + cq(r.q3), color: K.azul }
     ].map((e) => ({ ...e, w: e.text.length * 11.5 })), left, right, 14);
     etiquetas.forEach((e) => {
       if (Math.abs(e.cx - e.x) > 2) s += `<path d="M${e.cx.toFixed(1)} ${y - 30}L${e.x.toFixed(1)} ${y - 4}" stroke="${e.color}" stroke-width="1.5" fill="none"/>`;

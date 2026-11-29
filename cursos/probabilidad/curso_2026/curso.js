@@ -619,7 +619,7 @@
     normal_significado: "Con ejes fijos se distinguen dos hechos clave: μ traslada la curva, σ la ensancha manteniendo área 1, y al colapsar el ancho a 0 el área tiende a cero (P(X = a) = 0) aunque f(μ) > 0.",
     tabla_z: "Tabla normal estándar acumulada Φ(z) interactiva conectada con la gráfica: pulsar una celda o mover el deslizador ubica fila y columna; en modo inverso resalta la celda más cercana al área buscada.",
     normal_aprox_binom: "Compara barras binomiales con el área normal continua y resalta en ocre la media barra que se pierde si no se corta a mitad de camino entre enteros.",
-    caja_interactiva: "Permite desplazar el mayor valor de los 20 cilindros para ver cómo Q₁, Q₂ y Q₃ permanecen estables y los bigotes se detienen en el último dato dentro de la valla Q₃ + 1,5·RIC antes de marcar el atípico.",
+    caja_interactiva: "Permite desplazar el mayor valor de los 20 cilindros para ver cómo Q₁, Q₂ y Q₃ permanecen estables y los bigotes se detienen en el último dato dentro de el límite Q₃ + 1,5·RIC antes de marcar el atípico.",
     t_vs_z: "Compara las colas de la distribución t de Student con ν = n − 1 grados de libertad frente a la normal estándar Z y el ensanchamiento porcentual del intervalo del 95 %.",
     bernoulli_ensayo: "Simulador de un ensayo Bernoulli X ~ B(1, p) con historial de resultados, comparación empírica y parábola de varianza p(1 − p) máxima en p = 0,5.",
     geometrica_espera: "Muestra el conteo de intentos hasta el primer éxito (r = 1, geométrica) o el éxito número r (binomial negativa) y marca la media teórica E(X) = r/p.",

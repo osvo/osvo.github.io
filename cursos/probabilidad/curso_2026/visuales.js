@@ -739,7 +739,23 @@
       add(plot, "text", { x: (xMean + 8).toFixed(1), y: 44, "text-anchor": "start", "font-size": 20, "font-weight": 700, fill: K_PAL.azul }, `media ${fmt(mean, 2)}`);
       add(plot, "text", { x: (left + right) / 2, y: 318, "text-anchor": "middle", class: "v-axis-label" }, "resistencia, MPa (naranja: dato 20)");
       result.textContent = `Dato 20 = ${fmt(x20, 1)} MPa · Media x̄ = ${fmt(mean, 2)} MPa · Mediana = ${fmt(median, 2)} MPa · Media recortada (10 %) = ${fmt(trimmed, 2)} MPa`;
+      sincronizarTabla(x20);
       plot.setAttribute("aria-label", `Dato 20 igual a ${fmt(x20, 1)}; media ${fmt(mean, 2)} y mediana ${fmt(median, 2)}`);
+    }
+    /* La tabla de datos de la misma diapositiva sigue al deslizador: se reordena y el dato 20 va en naranja.
+       El widget puede montarse antes de que la diapositiva esté en el documento: se reintenta unas veces. */
+    function sincronizarTabla(x20, intento) {
+      const caja = host.closest("section, .reading-sheet");
+      const tabla = caja && caja.querySelector(".tabla-datos");
+      if (!tabla) { if ((intento || 0) < 20) setTimeout(() => sincronizarTabla(Number(ctl.input.value), (intento || 0) + 1), 150); return; }
+      const celdas = [...tabla.querySelectorAll("td")];
+      if (celdas.length !== 20) return;
+      const orden = base.map((v) => ({ v, d20: false })).concat([{ v: x20, d20: true }]).sort((a, b) => a.v - b.v || (a.d20 ? 1 : -1));
+      celdas.forEach((td, i) => {
+        td.textContent = fmt(orden[i].v, 1);
+        td.style.color = orden[i].d20 ? K_PAL.ocre : "";
+        td.style.fontWeight = orden[i].d20 ? "700" : "";
+      });
     }
     ctl.input.addEventListener("input", redraw);
     btnOk.addEventListener("click", () => { ctl.input.value = "34.3"; redraw(); });
@@ -2303,7 +2319,7 @@
       add(plot, "circle", { cx: right - 95, cy: top + 4, r: 5, fill: K_PAL.morado });
       add(plot, "text", { x: right - 84, y: top + 8, "font-size": 14, "font-weight": 700, fill: K_PAL.morado }, `Poisson(${fmt(lam, 1)})`);
       add(plot, "text", { x: (left + right) / 2, y: 310, "text-anchor": "middle", class: "v-axis-label" }, "x, eventos");
-      result.textContent = `p = λ/n = ${fmt(p, 4)} · Error máximo |P_Bin − P_Pois| = ${fmt(maxDiff, 4)}`;
+      result.textContent = `p = λ/n = ${fmt(p, 4)} · Error máximo |P binomial − P Poisson| = ${fmt(maxDiff, 4)}`;
     }
     bAnim.addEventListener("click", () => {
       stopAnim();
@@ -2819,9 +2835,9 @@
     const M = mathApi();
     const widget = el("div", "widget widget-tvsz");
     const controls = el("div", "widget-controls slider-control");
-    const dfCtl = makeSlider(controls, "Grados de libertad, ν = n − 1", "1", "60", "1", "4");
+    const dfCtl = makeSlider(controls, "Grados de libertad, GL = n − 1", "1", "60", "1", "4");
     const presets = [2, 11, 35].map((v) => {
-      const b = controlButton(`ν = ${v}`, false);
+      const b = controlButton(`GL = ${v}`, false);
       b.addEventListener("click", () => { dfCtl.input.value = String(v); redraw(); });
       controls.appendChild(b); return { v, b };
     });
@@ -2838,7 +2854,7 @@
       const X = (x) => left + (x - lo) / (hi - lo) * (right - left), Y = (v) => bottom - v / ymax * (bottom - top);
       const zpdf = (x) => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
       plot.replaceChildren();
-      // Colas del 2,5 % bajo t_ν
+      // Colas del 2,5 % bajo la t
       const shadeTail = (from, to) => {
         const ca = Math.max(lo, from), cb = Math.min(hi, to);
         if (cb <= ca) return;
@@ -2862,13 +2878,13 @@
         add(plot, "text", { x: Math.min(right - 10, X(tC) + 5).toFixed(1), y: 52, "font-size": 15, "font-weight": 700, fill: K_PAL.rojo }, `t = ${fmt(tC, 3)}`);
       }
       add(plot, "text", { x: X(zC) - 6, y: 74, "text-anchor": "end", "font-size": 14, fill: K_PAL.medio }, "z = 1,960");
-      add(plot, "text", { x: left + 12, y: top + 12, "font-size": 15, "font-weight": 700, fill: K_PAL.morado }, `t con ${nu} g. l. (colas más pesadas)`);
+      add(plot, "text", { x: left + 12, y: top + 12, "font-size": 15, "font-weight": 700, fill: K_PAL.morado }, `t con GL = ${nu} (colas más pesadas)`);
       add(plot, "text", { x: left + 12, y: top + 34, "font-size": 14, fill: K_PAL.medio }, "Punteada: Normal estándar Z");
       baseline(plot, left, right, bottom, top);
       [-4, -3, -2, -1, 0, 1, 2, 3, 4].forEach((tk) => add(plot, "text", { x: X(tk).toFixed(1), y: bottom + 22, "text-anchor": "middle", class: "v-tick" }, fmtSigned(tk, 0)));
       add(plot, "text", { x: (left + right) / 2, y: 310, "text-anchor": "middle", class: "v-axis-label" }, "cuantil estandarizado (95 % central entre −t y +t)");
       const pctWider = (tC / zC - 1) * 100;
-      result.textContent = `ν = ${nu} (n = ${nu + 1}) · t₀,₉₇₅ = ${fmt(tC, 3)} frente a z₀,₉₇₅ = 1,960 (+${fmt(pctWider, 1)} % más ancho al 95 %)`;
+      result.textContent = `GL = ${nu} (n = ${nu + 1}) · t₀,₉₇₅ = ${fmt(tC, 3)} frente a z₀,₉₇₅ = 1,960 (+${fmt(pctWider, 1)} % más ancho al 95 %)`;
     }
     dfCtl.input.addEventListener("input", redraw);
     redraw();
@@ -3195,8 +3211,8 @@
     const bDiff = controlButton("Margen M = R − C", true), bSum = controlButton("Suma S = R + C", false);
     row1.append(bDiff, bSum);
     const row2 = el("div", "widget-controls slider-control");
-    const srCtl = makeSlider(row2, "Desv. R, σ_R", "1.0", "8.0", "0.5", "4.0");
-    const scCtl = makeSlider(row2, "Desv. C, σ_C", "1.0", "8.0", "0.5", "3.0");
+    const srCtl = makeSlider(row2, "Desviación de R", "1.0", "8.0", "0.5", "4.0");
+    const scCtl = makeSlider(row2, "Desviación de C", "1.0", "8.0", "0.5", "3.0");
     const plot = makeSvg("0 0 640 315", "Combinación lineal de variables normales independientes");
     const result = el("p", "widget-result");
     widget.append(row1, row2, plot, result); host.appendChild(widget);
@@ -3246,7 +3262,7 @@
       (op === "diff" ? [-10, 0, 13, 25, 35] : [65, 75, 87, 100, 110]).forEach((tk) => add(plot, "text", { x: X2(tk).toFixed(1), y: b2 + 19, "text-anchor": "middle", class: "v-tick" }, fmtSigned(tk, 0)));
       add(plot, "text", { x: (left + right) / 2, y: 306, "text-anchor": "middle", class: "v-axis-label" }, op === "diff" ? "M = R − C (medias se restan; varianzas se suman)" : "S = R + C (medias y varianzas se suman)");
       const pFail = phi(-muTot / sTot);
-      result.textContent = (op === "diff" ? `M ~ N(${fmt(muTot, 1)}; ${fmt(sTot * sTot, 1)}) · P(R < C) = Φ(−13/${fmt(sTot, 2)}) = ${fmt(pFail, 4)}` : `S ~ N(${fmt(muTot, 1)}; ${fmt(sTot * sTot, 1)}) · σ = √(σ_R² + σ_C²) = ${fmt(sTot, 2)} (igual en suma y resta)`);
+      result.textContent = (op === "diff" ? `M ~ N(${fmt(muTot, 1)}; ${fmt(sTot * sTot, 1)}) · P(R < C) = Φ(−13/${fmt(sTot, 2)}) = ${fmt(pFail, 4)}` : `S ~ N(${fmt(muTot, 1)}; ${fmt(sTot * sTot, 1)}) · σ = √(Var R + Var C) = ${fmt(sTot, 2)} (igual en suma y resta)`);
     }
     bDiff.addEventListener("click", () => { op = "diff"; redraw(); });
     bSum.addEventListener("click", () => { op = "sum"; redraw(); });
@@ -3260,27 +3276,22 @@
     let dist = "chi2";
     const widget = el("div", "widget widget-derivadas");
     const row1 = el("div", "widget-controls");
-    const btns = [["chi2", "χ²_ν (varianza)"], ["t", "t_ν (media)"], ["f", "F_{ν, 12} (cociente)"]].map(([key, lab]) => {
+    const btns = [["chi2", "χ² (varianza)"], ["t", "t de Student (media)"]].map(([key, lab]) => {
       const b = controlButton(lab, key === dist);
       b.addEventListener("click", () => { dist = key; redraw(); });
       row1.appendChild(b); return { key, b };
     });
     const row2 = el("div", "widget-controls slider-control");
-    const vCtl = makeSlider(row2, "Grados de libertad, ν", "2", "30", "1", "5");
-    const plot = makeSvg("0 0 640 310", "Densidades χ², t de Student y F de Fisher");
+    const vCtl = makeSlider(row2, "Grados de libertad, GL", "2", "30", "1", "5");
+    const plot = makeSvg("0 0 640 310", "Densidades χ² y t de Student según los grados de libertad");
     const result = el("p", "widget-result");
     widget.append(row1, row2, plot, result); host.appendChild(widget);
 
-    const fpdf = (x, d1, d2) => {
-      if (x <= 0) return 0;
-      const lc = M.lgamma((d1 + d2) / 2) - M.lgamma(d1 / 2) - M.lgamma(d2 / 2) + (d1 / 2) * Math.log(d1 / d2);
-      return Math.exp(lc + (d1 / 2 - 1) * Math.log(x) - ((d1 + d2) / 2) * Math.log(1 + (d1 / d2) * x));
-    };
     function redraw() {
       btns.forEach(({ key, b }) => b.classList.toggle("is-active", key === dist));
       const nu = Number(vCtl.input.value); vCtl.output.textContent = String(nu);
-      const lo = dist === "t" ? -4.5 : 0.02, hi = dist === "t" ? 4.5 : (dist === "chi2" ? Math.max(18, nu + 3.5 * Math.sqrt(2 * nu)) : 5.5);
-      const pdf = dist === "t" ? M.tpdf(nu) : dist === "chi2" ? M.chi2pdf(nu) : (x) => fpdf(x, nu, 12);
+      const lo = dist === "t" ? -4.5 : 0.02, hi = dist === "t" ? 4.5 : Math.max(18, nu + 3.5 * Math.sqrt(2 * nu));
+      const pdf = dist === "t" ? M.tpdf(nu) : M.chi2pdf(nu);
       let ymax = 0; for (let i = 0; i <= 120; i++) ymax = Math.max(ymax, pdf(lo + (hi - lo) * i / 120));
       ymax = Math.max(0.12, ymax * 1.15);
       const left = 50, right = 610, top = 26, bottom = 250;
@@ -3293,11 +3304,11 @@
       }
       let curve = "";
       for (let i = 0; i <= 140; i++) { const x = lo + (hi - lo) * i / 140; curve += `${i ? "L" : "M"}${X(x).toFixed(1)} ${Y(pdf(x)).toFixed(1)}`; }
-      add(plot, "path", { d: curve, fill: "none", stroke: dist === "chi2" ? K_PAL.ocre : dist === "t" ? K_PAL.morado : K_PAL.azul, "stroke-width": 3.5 });
+      add(plot, "path", { d: curve, fill: "none", stroke: dist === "chi2" ? K_PAL.ocre : K_PAL.morado, "stroke-width": 3.5 });
       baseline(plot, left, right, bottom, top);
       (dist === "t" ? [-4, -2, 0, 2, 4] : [0, Math.round(hi / 2), Math.round(hi)]).forEach((tk) => add(plot, "text", { x: X(Math.max(lo, tk)).toFixed(1), y: bottom + 20, "text-anchor": "middle", class: "v-tick" }, fmtSigned(tk, 0)));
-      add(plot, "text", { x: (left + right) / 2, y: 300, "text-anchor": "middle", class: "v-axis-label" }, dist === "t" ? `t con ν = ${nu} (punteada: Z)` : dist === "chi2" ? `χ² con ν = ${nu} g. l. (x ≥ 0)` : `F con ν₁ = ${nu}, ν₂ = 12 (x > 0)`);
-      result.textContent = dist === "chi2" ? `χ²_${nu}: soporte x ≥ 0 · E(X) = ν = ${nu} · Var(X) = 2ν = ${2 * nu}` : dist === "t" ? `t_${nu}: simétrica en ℝ · E(X) = 0 · colas más pesadas que Z` : `F_{${nu},12}: asimétrica en x > 0 · E(X) = ν₂/(ν₂ − 2) = 1,20`;
+      add(plot, "text", { x: (left + right) / 2, y: 300, "text-anchor": "middle", class: "v-axis-label" }, dist === "t" ? `t con GL = ${nu} (punteada: Z)` : `χ² con GL = ${nu} (solo x ≥ 0)`);
+      result.textContent = dist === "chi2" ? `χ² con GL = ${nu}: solo valores positivos · E(χ²) = GL = ${nu} · Var(χ²) = 2 GL = ${2 * nu}` : `t con GL = ${nu}: simétrica en 0 · E(T) = 0 · colas más pesadas que Z`;
     }
     vCtl.input.addEventListener("input", redraw);
     redraw();
@@ -3496,7 +3507,7 @@
       add(plot, "text", { x: Xv(icU).toFixed(1), y: yBar - 14, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: K_PAL.morado }, `${fmt(icU, 3)} (÷ χ² menor)`);
       add(plot, "text", { x: Xv(s2).toFixed(1), y: yBar + 20, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: K_PAL.verde }, `s²=${fmt(s2, 4)}`);
       add(plot, "text", { x: (left + right) / 2, y: 304, "text-anchor": "middle", class: "v-axis-label" }, "intervalo del 95 % para σ² (cola derecha más larga que la izquierda)");
-      result.textContent = `ν = ${nu}: IC del 95 % para σ² = [${fmt(icL, 3)}; ${fmt(icU, 3)}] · razón (sup − s²) / (s² − inf) = ${fmt((icU - s2) / (s2 - icL), 1)}×`;
+      result.textContent = `n = ${n}, GL = ${nu}: intervalo del 95 %: ${fmt(icL, 3)} < σ² < ${fmt(icU, 3)} · el límite superior está ${fmt((icU - s2) / (s2 - icL), 1)} veces más lejos de s² que el inferior`;
     }
     bSem.addEventListener("click", () => { nCtl.input.value = "10"; redraw(); });
     nCtl.input.addEventListener("input", redraw);
@@ -3623,7 +3634,7 @@
       add(plot, "text", { x: Math.max(left + 70, Math.min(right - 70, X(muY))), y: 20, "text-anchor": "middle", "font-size": 16, "font-weight": 700, fill: K_PAL.verde }, `Y = ${fmt(a, 1)}X ${b >= 0 ? "+" : "−"} ${fmt(Math.abs(b), 0)}`);
       [-4, 0, 4, 8, 12].forEach((tk) => add(plot, "text", { x: X(tk).toFixed(1), y: bottom + 22, "text-anchor": "middle", class: "v-tick" }, fmtSigned(tk, 0)));
       add(plot, "text", { x: (left + right) / 2, y: 314, "text-anchor": "middle", class: "v-axis-label" }, "ejes fijos: b traslada la curva; a la estira");
-      result.textContent = `Curvas ilustrativas: X normal con E(X) = 2 y Var(X) = 1 · E(Y) = ${fmt(a, 1)}(2) ${b >= 0 ? "+" : "−"} ${fmt(Math.abs(b), 0)} = ${fmtSigned(muY, 1)} · Var(Y) = (${fmt(a, 1)})²(1) = ${fmt(a * a, 2)} · σ_Y = ${fmt(sY, 1)}`;
+      result.textContent = `Curvas ilustrativas: X normal con E(X) = 2 y Var(X) = 1 · E(Y) = ${fmt(a, 1)}(2) ${b >= 0 ? "+" : "−"} ${fmt(Math.abs(b), 0)} = ${fmtSigned(muY, 1)} · Var(Y) = (${fmt(a, 1)})²(1) = ${fmt(a * a, 2)} · σ de Y = ${fmt(sY, 1)}`;
     }
     bTransformacion.addEventListener("click", () => { aCtl.input.value = "3.0"; bCtl.input.value = "-2"; redraw(); });
     [aCtl, bCtl].forEach((c) => c.input.addEventListener("input", redraw));

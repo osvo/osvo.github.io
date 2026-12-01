@@ -592,6 +592,8 @@
     bayes_tres: "Árbol de tres causas (máquinas A, B, C o M₁, M₂, M₃) con grosores proporcionales a la probabilidad. Permite ver cómo cambia cada probabilidad posterior P(Aᵢ | D) al variar tasas base o defectos.",
     adivina_quien: "Adivina Quién: el docente o un estudiante piensa en un personaje; el grupo pregunta y se marca Sí o No. Cada respuesta descarta a quienes no coinciden y la probabilidad de cada candidato pasa a 1/(candidatos que quedan). El historial muestra cómo cambia con cada dato. Junto a cada pregunta aparece en cuántos de los que quedan la respuesta sería sí.",
     densidad: "La probabilidad es área bajo la densidad: altura 0,1 multiplicada por ancho b.",
+    tcl: "Teorema central del límite paso a paso: arriba la población y la última muestra con su media; abajo el histograma de todas las medias, que se vuelve campana al crecer n.",
+    gl_promedio: "Tres o cinco datos con promedio fijo 10: los primeros se eligen con deslizadores y el último queda obligado; ilustra GL = n − 1.",
     medias: "Muestra el teorema central del límite para cuatro poblaciones origen (dado uniforme, exponencial asimétrica, bimodal en U y Bernoulli), comparando el histograma de 1.000 medias con la campana N(μ, σ²/n).",
     intervalos: "Cada segmento es una muestra independiente. El 95 % es cobertura del procedimiento bajo el modelo; el conteo de 40 cambia con la semilla. Los intervalos que no contienen μ van en línea discontinua.",
     confiabilidad: "Las expresiones suponen funcionamiento independiente de los dos componentes.",

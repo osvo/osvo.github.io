@@ -3,7 +3,7 @@
   const SVG = "http://www.w3.org/2000/svg";
   const DEFAULT_SEED = 20261030;
   let uidSeq = 0;
-  const known = new Set(["montecarlo", "promedio_largo", "poisson", "bayes_tres", "venn_ops", "venn_prob", "placas", "densidad", "medias", "intervalos", "confiabilidad", "binomial", "normal", "histograma", "atipico", "pvalor", "dosmedias", "regresion", "weibull", "union", "conteo", "arbol_bayes", "tiros_binomial", "momentos", "sesgo_varianza", "retorno", "adivina_quien", "primer_binomial", "hiper_vs_binom", "poisson_limite", "exponencial_memoria", "normal_significado", "tabla_z", "normal_aprox_binom", "caja_interactiva", "t_vs_z", "bernoulli_ensayo", "geometrica_espera", "selector_discreto", "uniforme_area", "gamma_espera", "suma_normales", "derivadas_normal", "desviaciones_cuadrado", "forma_asimetria", "tamano_muestra", "ic_chi2_asimetria", "arbol_conteo", "pmf_cdf_escalera", "lineal_ax_b", "correlacion_nube"]);
+  const known = new Set(["montecarlo", "promedio_largo", "poisson", "bayes_tres", "venn_ops", "venn_prob", "placas", "densidad", "medias", "intervalos", "confiabilidad", "binomial", "normal", "histograma", "atipico", "pvalor", "dosmedias", "regresion", "weibull", "union", "conteo", "arbol_bayes", "tiros_binomial", "momentos", "sesgo_varianza", "retorno", "adivina_quien", "primer_binomial", "hiper_vs_binom", "poisson_limite", "exponencial_memoria", "normal_significado", "tabla_z", "normal_aprox_binom", "caja_interactiva", "t_vs_z", "bernoulli_ensayo", "geometrica_espera", "selector_discreto", "uniforme_area", "gamma_espera", "suma_normales", "derivadas_normal", "desviaciones_cuadrado", "forma_asimetria", "tamano_muestra", "ic_chi2_asimetria", "arbol_conteo", "pmf_cdf_escalera", "lineal_ax_b", "correlacion_nube", "tcl", "gl_promedio"]);
   const fmt = (value, digits) => Number(value).toLocaleString("es-CO", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const fmtSigned = (value, digits) => fmt(value, digits).replace("-", "−");
 
@@ -292,6 +292,149 @@
     animBtn.addEventListener("click", animateSimulation);
     reset.addEventListener("click", () => { seedInput.value = String(DEFAULT_SEED); runSimulation(1000); });
     runSimulation(1000);
+  }
+
+  /* Teorema central del límite paso a paso: población (arriba a la izquierda), la última muestra con su media
+     (arriba a la derecha) y el histograma de las medias que se va llenando (abajo). */
+  function tcl(host) {
+    const poblaciones = [
+      { key: "dado", label: "Un dado", mu: 3.5, sigma: Math.sqrt(35 / 12), xmin: 1, xmax: 6, bins: 25, ticks: [1, 2, 3, 4, 5, 6],
+        sample: (r) => 1 + Math.floor(r() * 6), unidad: "puntos" },
+      { key: "espera", label: "Tiempo de espera (asimétrico)", mu: 2, sigma: 2, xmin: 0, xmax: 8, bins: 32, ticks: [0, 2, 4, 6, 8],
+        sample: (r) => -2 * Math.log(Math.max(1e-9, 1 - r())), unidad: "min" }
+    ];
+    let pob = poblaciones[0], n = 2, medias = [], ultima = [], rng = seeded(DEFAULT_SEED), campana = false;
+    const widget = el("div", "widget widget-tcl");
+    const fila1 = el("div", "widget-controls"), fila2 = el("div", "widget-controls");
+    const bPob = poblaciones.map((p) => { const b = controlButton(p.label, p === pob); b.addEventListener("click", () => { pob = p; reiniciar(); }); fila1.appendChild(b); return b; });
+    const etiquetaN = el("span", "widget-label", "Datos por muestra, n:"); fila1.appendChild(etiquetaN);
+    const bN = [1, 2, 5, 10, 30].map((v) => { const b = controlButton(String(v), v === n); b.addEventListener("click", () => { n = v; reiniciar(); }); fila1.appendChild(b); return { v, b }; });
+    const b1 = controlButton("Tomar 1 muestra", true), b100 = controlButton("Tomar 100 muestras", false), bC = controlButton("Ver la campana", false), bR = controlButton("Reiniciar", false);
+    fila2.append(b1, b100, bC, bR);
+    const plot = makeSvg("0 0 640 390", "Teorema central del límite: población, una muestra con su media e histograma de las medias");
+    const result = el("p", "widget-result");
+    widget.append(fila1, fila2, plot, result); host.appendChild(widget);
+
+    function tomar(k) {
+      for (let j = 0; j < k; j++) {
+        ultima = Array.from({ length: n }, () => pob.sample(rng));
+        medias.push(ultima.reduce((a, b) => a + b, 0) / n);
+      }
+      redraw();
+    }
+    function reiniciar() { medias = []; ultima = []; rng = seeded(DEFAULT_SEED); campana = false; tomar(1); }
+
+    function redraw() {
+      bPob.forEach((b, i) => b.classList.toggle("is-active", poblaciones[i] === pob));
+      bN.forEach(({ v, b }) => b.classList.toggle("is-active", v === n));
+      bC.classList.toggle("is-active", campana);
+      plot.replaceChildren();
+      const { xmin, xmax } = pob;
+      /* Población */
+      const pl = 30, pr = 230, pt = 34, pb = 112;
+      add(plot, "text", { x: pl, y: 22, "font-size": 20, "font-weight": 700, fill: K_PAL.azul }, "Población");
+      add(plot, "line", { x1: pl, y1: pb, x2: pr, y2: pb, class: "v-axis" });
+      const Xp = (v) => pl + (v - xmin) / (xmax - xmin) * (pr - pl);
+      if (pob.key === "dado") {
+        for (let c = 1; c <= 6; c++) add(plot, "rect", { x: (Xp(c) - 9).toFixed(1), y: pt + 20, width: 18, height: pb - pt - 20, fill: K_PAL.azul, "fill-opacity": 0.55 });
+      } else {
+        let d = `M${pl} ${pb}`; for (let i = 0; i <= 40; i++) { const x = xmin + (xmax - xmin) * i / 40; d += `L${Xp(x).toFixed(1)} ${(pb - (pb - pt) * Math.exp(-x / 2)).toFixed(1)}`; }
+        add(plot, "path", { d: d + `L${pr} ${pb}Z`, fill: K_PAL.azul, "fill-opacity": 0.3, stroke: K_PAL.azul, "stroke-width": 2 });
+      }
+      pob.ticks.forEach((t) => add(plot, "text", { x: Xp(t).toFixed(1), y: pb + 17, "text-anchor": "middle", "font-size": 17, fill: K_PAL.medio }, String(t)));
+      /* Última muestra */
+      const ml = 290, mr = 610, mb = 112;
+      add(plot, "text", { x: ml, y: 22, "font-size": 20, "font-weight": 700, fill: K_PAL.tinta }, `Una muestra de ${n} ${n === 1 ? "dato" : "datos"}`);
+      add(plot, "line", { x1: ml, y1: mb, x2: mr, y2: mb, class: "v-axis" });
+      const Xm = (v) => ml + (Math.min(xmax, Math.max(xmin, v)) - xmin) / (xmax - xmin) * (mr - ml);
+      const pila = {};
+      ultima.forEach((v) => { const key = Math.round((Math.min(xmax, v) - xmin) / ((xmax - xmin) / 40)); pila[key] = (pila[key] || 0) + 1; add(plot, "circle", { cx: Xm(v).toFixed(1), cy: (mb - 7 - (pila[key] - 1) * (n > 10 ? 6 : 13)).toFixed(1), r: n > 10 ? 3.5 : 6, fill: K_PAL.azul, "fill-opacity": 0.75 }); });
+      pob.ticks.forEach((t) => add(plot, "text", { x: Xm(t).toFixed(1), y: mb + 19, "text-anchor": "middle", "font-size": 17, fill: K_PAL.medio }, String(t)));
+      if (ultima.length) {
+        const m = medias[medias.length - 1];
+        add(plot, "line", { x1: Xm(m).toFixed(1), y1: 30, x2: Xm(m).toFixed(1), y2: mb, stroke: K_PAL.magenta, "stroke-width": 3 });
+        const der = Xm(m) > (ml + mr) / 2; add(plot, "text", { x: (Xm(m) + (der ? -8 : 8)).toFixed(1), y: 50, "text-anchor": der ? "end" : "start", "font-size": 20, "font-weight": 700, fill: K_PAL.magenta }, `x̄ = ${fmt(m, 2)}`);
+      }
+      /* Histograma de las medias */
+      const hl = 50, hr = 610, ht = 168, hb = 345, bins = pob.bins, bw = (xmax - xmin) / bins;
+      add(plot, "text", { x: hl, y: 156, "font-size": 20, "font-weight": 700, fill: K_PAL.magenta }, `Medias de ${fmt(medias.length, 0)} ${medias.length === 1 ? "muestra" : "muestras"}`);
+      const cuenta = Array(bins).fill(0);
+      medias.forEach((v) => { cuenta[Math.min(bins - 1, Math.max(0, Math.floor((Math.min(xmax - 1e-9, v) - xmin) / bw)))]++; });
+      const se = pob.sigma / Math.sqrt(n), pico = medias.length * bw / (se * Math.sqrt(2 * Math.PI));
+      const maxC = Math.max(1, ...cuenta, campana ? pico : 0);
+      const X = (v) => hl + (v - xmin) / (xmax - xmin) * (hr - hl), Y = (c) => hb - c / maxC * (hb - ht - 6);
+      cuenta.forEach((c, i) => { if (c) add(plot, "rect", { x: (X(xmin + i * bw) + 0.5).toFixed(1), y: Y(c).toFixed(1), width: Math.max(1.5, X(xmin + bw) - X(xmin) - 1).toFixed(1), height: (hb - Y(c)).toFixed(1), fill: K_PAL.magenta, "fill-opacity": 0.55 }); });
+      if (medias.length) { const m = medias[medias.length - 1], i = Math.min(bins - 1, Math.max(0, Math.floor((Math.min(xmax - 1e-9, m) - xmin) / bw))); add(plot, "rect", { x: (X(xmin + i * bw) + 0.5).toFixed(1), y: Y(cuenta[i]).toFixed(1), width: Math.max(1.5, X(xmin + bw) - X(xmin) - 1).toFixed(1), height: (hb - Y(cuenta[i])).toFixed(1), fill: K_PAL.magenta }); }
+      if (campana && n > 1) {
+        let d = ""; for (let i = 0; i <= 160; i++) { const x = xmin + (xmax - xmin) * i / 160; d += `${i ? "L" : "M"}${X(x).toFixed(1)} ${Y(pico * Math.exp(-0.5 * Math.pow((x - pob.mu) / se, 2))).toFixed(1)}`; }
+        add(plot, "path", { d, fill: "none", stroke: K_PAL.verde, "stroke-width": 3 });
+      }
+      add(plot, "line", { x1: X(pob.mu).toFixed(1), y1: ht - 4, x2: X(pob.mu).toFixed(1), y2: hb, stroke: K_PAL.azul, "stroke-width": 2, "stroke-dasharray": "6 5" });
+      add(plot, "text", { x: (X(pob.mu) + 6).toFixed(1), y: ht + 14, "font-size": 18, "font-weight": 700, fill: K_PAL.azul }, `μ = ${fmt(pob.mu, 1)}`);
+      add(plot, "line", { x1: hl, y1: hb, x2: hr, y2: hb, class: "v-axis" });
+      pob.ticks.forEach((t) => add(plot, "text", { x: X(t).toFixed(1), y: hb + 20, "text-anchor": "middle", class: "v-tick" }, String(t)));
+      add(plot, "text", { x: (hl + hr) / 2, y: 384, "text-anchor": "middle", class: "v-axis-label" }, `media de cada muestra, x̄ (${pob.unidad})`);
+      const M = medias.length, prom = M ? medias.reduce((a, b) => a + b, 0) / M : 0;
+      const de = M > 1 ? Math.sqrt(medias.reduce((a, b) => a + (b - prom) * (b - prom), 0) / (M - 1)) : 0;
+      result.textContent = M > 1
+        ? `Promedio de las medias: ${fmt(prom, 2)} (μ = ${fmt(pob.mu, 2)}) · desviación de las medias: ${fmt(de, 3)} (σ/√n = ${fmt(se, 3)})`
+        : "Cada clic toma una muestra nueva, calcula su media y la agrega al histograma.";
+    }
+    b1.addEventListener("click", () => tomar(1));
+    b100.addEventListener("click", () => tomar(100));
+    bC.addEventListener("click", () => { campana = !campana; redraw(); });
+    bR.addEventListener("click", reiniciar);
+    reiniciar();
+  }
+
+  /* Grados de libertad con un promedio ya fijado: los primeros n − 1 datos se eligen; el último queda obligado. */
+  function glPromedio(host) {
+    const MEDIA = 10;
+    let n = 3;
+    const inicial = { 3: [8, 13], 5: [8, 13, 9, 12] };
+    const widget = el("div", "widget widget-gl");
+    const fila = el("div", "widget-controls");
+    const bN = [3, 5].map((v) => { const b = controlButton(`${v} datos`, v === n); b.addEventListener("click", () => { n = v; armar(); }); fila.appendChild(b); return { v, b }; });
+    const deslizadores = el("div", "widget-controls slider-control");
+    const plot = makeSvg("0 0 640 300", "Datos con promedio fijo: los primeros se eligen y el último queda obligado");
+    const result = el("p", "widget-result");
+    widget.append(fila, deslizadores, plot, result); host.appendChild(widget);
+    let ctl = [];
+
+    function armar() {
+      bN.forEach(({ v, b }) => b.classList.toggle("is-active", v === n));
+      deslizadores.replaceChildren();
+      ctl = inicial[n].map((v, i) => { const c = makeSlider(deslizadores, `Dato ${i + 1} (libre)`, "0", "20", "1", String(v)); c.input.addEventListener("input", redraw); return c; });
+      redraw();
+    }
+    function redraw() {
+      const libres = ctl.map((c) => Number(c.input.value));
+      ctl.forEach((c, i) => { c.output.textContent = String(libres[i]); });
+      const suma = libres.reduce((a, b) => a + b, 0), ultimo = n * MEDIA - suma;
+      const datos = [...libres, ultimo];
+      plot.replaceChildren();
+      const left = 40, right = 610, base = 170, xmin = -20, xmax = 40;
+      const X = (v) => left + (Math.min(xmax, Math.max(xmin, v)) - xmin) / (xmax - xmin) * (right - left);
+      add(plot, "line", { x1: left, y1: base, x2: right, y2: base, class: "v-axis" });
+      [-20, -10, 0, 10, 20, 30, 40].forEach((t) => add(plot, "text", { x: X(t).toFixed(1), y: base + 22, "text-anchor": "middle", class: "v-tick" }, String(t)));
+      add(plot, "line", { x1: X(MEDIA).toFixed(1), y1: 30, x2: X(MEDIA).toFixed(1), y2: base, stroke: K_PAL.azul, "stroke-width": 3, "stroke-dasharray": "8 5" });
+      add(plot, "text", { x: (X(MEDIA) + 8).toFixed(1), y: 44, "font-size": 18, "font-weight": 700, fill: K_PAL.azul }, `promedio fijo = ${MEDIA}`);
+      const puestos = [];
+      datos.forEach((v, i) => {
+        const obligado = i === datos.length - 1;
+        let cy = base - 14;
+        while (puestos.some((q) => Math.abs(q.x - X(v)) < 24 && q.y === cy)) cy -= 25;
+        puestos.push({ x: X(v), y: cy });
+        add(plot, "circle", { cx: X(v).toFixed(1), cy, r: 11, fill: obligado ? K_PAL.rojo : K_PAL.verde });
+        add(plot, "text", { x: X(v).toFixed(1), y: cy + 5, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#fff" }, String(i + 1));
+      });
+      add(plot, "text", { x: 320, y: 232, "text-anchor": "middle", "font-size": 19, "font-weight": 700, fill: K_PAL.rojo }, `dato ${n} = ${n}(${MEDIA}) − (${libres.join(" + ")}) = ${fmt(ultimo, 0)}`);
+      const desv = datos.map((v) => v - MEDIA);
+      add(plot, "text", { x: 320, y: 262, "text-anchor": "middle", "font-size": 18, fill: K_PAL.medio }, `desviaciones: ${desv.map((d) => (d >= 0 ? "+" : "−") + fmt(Math.abs(d), 0)).join("  ")}  → suman 0`);
+      add(plot, "text", { x: 320, y: 290, "text-anchor": "middle", class: "v-axis-label" }, "verde: elegido libremente · rojo: obligado por el promedio");
+      result.textContent = `${n - 1} datos libres y 1 obligado: GL = ${n} − 1 = ${n - 1}`;
+    }
+    armar();
   }
 
   function intervalos(host) {
@@ -593,7 +736,7 @@
   }
 
   const CILINDROS = [22.9, 24.1, 24.8, 25.6, 26.0, 26.4, 26.9, 27.2, 27.5, 27.9, 28.2, 28.4, 28.9, 29.3, 29.8, 30.4, 30.9, 31.6, 32.5, 34.3];
-  const K_PAL = { azul: "#1F5FA8", verde: "#2F6B2A", rojo: "#A61C31", ocre: "#A85400", morado: "#6B3FA0", gris: "#B1B2B0", tinta: "#1e231f", medio: "#565A5C" };
+  const K_PAL = { azul: "#1F5FA8", verde: "#2F6B2A", rojo: "#A61C31", ocre: "#A85400", morado: "#6B3FA0", magenta: "#B0307A", gris: "#B1B2B0", tinta: "#1e231f", medio: "#565A5C" };
 
   function makeSlider(controls, text, min, max, step, value) {
     const label = el("label", "widget-label", text);
@@ -3686,7 +3829,7 @@
     redraw();
   }
 
-  const mounters = { montecarlo: montecarloWidget, promedio_largo: promedioLargo, poisson: poissonWidget, bayes_tres: bayesTres, venn_ops: vennOps, venn_prob: vennProb, placas, densidad, medias, intervalos, confiabilidad, binomial, normal: normalWidget, histograma, atipico, pvalor, dosmedias, regresion, weibull, union, conteo, arbol_bayes: arbolBayes, tiros_binomial: tirosBinomial, momentos, sesgo_varianza: sesgoVarianza, retorno, adivina_quien: adivinaQuien, primer_binomial: primerBinomial, hiper_vs_binom: hiperVsBinom, poisson_limite: poissonLimite, exponencial_memoria: exponencialMemoria, normal_significado: normalSignificado, tabla_z: tablaZ, normal_aprox_binom: normalAproxBinom, caja_interactiva: cajaInteractiva, t_vs_z: tVsZ, bernoulli_ensayo: bernoulliEnsayo, geometrica_espera: geometricaEspera, selector_discreto: selectorDiscreto, uniforme_area: uniformeArea, gamma_espera: gammaEspera, suma_normales: sumaNormales, derivadas_normal: derivadasNormal, desviaciones_cuadrado: desviacionesCuadrado, forma_asimetria: formaAsimetria, tamano_muestra: tamanoMuestra, ic_chi2_asimetria: icChi2Asimetria, arbol_conteo: arbolConteo, pmf_cdf_escalera: pmfCdfEscalera, lineal_ax_b: linealAxB, correlacion_nube: correlacionNube };
+  const mounters = { montecarlo: montecarloWidget, promedio_largo: promedioLargo, poisson: poissonWidget, bayes_tres: bayesTres, venn_ops: vennOps, venn_prob: vennProb, placas, densidad, medias, intervalos, confiabilidad, binomial, normal: normalWidget, histograma, atipico, pvalor, dosmedias, regresion, weibull, union, conteo, arbol_bayes: arbolBayes, tiros_binomial: tirosBinomial, momentos, sesgo_varianza: sesgoVarianza, retorno, adivina_quien: adivinaQuien, primer_binomial: primerBinomial, hiper_vs_binom: hiperVsBinom, poisson_limite: poissonLimite, exponencial_memoria: exponencialMemoria, normal_significado: normalSignificado, tabla_z: tablaZ, normal_aprox_binom: normalAproxBinom, caja_interactiva: cajaInteractiva, t_vs_z: tVsZ, bernoulli_ensayo: bernoulliEnsayo, geometrica_espera: geometricaEspera, selector_discreto: selectorDiscreto, uniforme_area: uniformeArea, gamma_espera: gammaEspera, suma_normales: sumaNormales, derivadas_normal: derivadasNormal, desviaciones_cuadrado: desviacionesCuadrado, forma_asimetria: formaAsimetria, tamano_muestra: tamanoMuestra, ic_chi2_asimetria: icChi2Asimetria, arbol_conteo: arbolConteo, pmf_cdf_escalera: pmfCdfEscalera, lineal_ax_b: linealAxB, correlacion_nube: correlacionNube, tcl, gl_promedio: glPromedio };
   window.CourseVisuals = Object.freeze({
     has: (name) => known.has(name),
     mount: (name, host) => { if (!known.has(name)) return false; mounters[name](host); return true; },

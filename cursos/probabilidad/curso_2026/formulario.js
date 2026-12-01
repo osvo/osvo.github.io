@@ -11,8 +11,7 @@
     ["modelos_discretos", "Modelos discretos"],
     ["modelos_continuos", "Modelos continuos"],
     ["estadistica_descriptiva", "Estadística descriptiva"],
-    ["muestreo_e_intervalos", "Muestreo e intervalos"],
-    ["regresion_y_confiabilidad", "Regresión lineal"]
+    ["muestreo_e_intervalos", "Muestreo e intervalos"]
   ];
   const NOMBRE = Object.fromEntries(UNIDADES);
 
@@ -24,12 +23,11 @@
     ["desc", "Estadística descriptiva"],
     ["muest", "Distribuciones muestrales"],
     ["ic", "Intervalos de confianza"],
-    ["reg", "Regresión"],
   ];
 
   // [tema, nombre, LaTeX, cuándo se usa, unidad, id de diapositiva, palabras clave]
   const PC = "probabilidad_y_conteo", VA = "variables_aleatorias", MD = "modelos_discretos", MC = "modelos_continuos",
-        ED = "estadistica_descriptiva", MI = "muestreo_e_intervalos", RC = "regresion_y_confiabilidad";
+        ED = "estadistica_descriptiva", MI = "muestreo_e_intervalos";
   const F = [
     ["prob", "Probabilidad clásica", String.raw`P(A)=\frac{\text{casos favorables}}{\text{casos posibles}}`, "Resultados igualmente probables.", PC, "pc-1", "laplace equiprobable"],
     ["prob", "Complemento", String.raw`P(A')=1-P(A)`, "Cuando «al menos uno» es más difícil de contar que «ninguno».", PC, "pc-3", "al menos ninguno cumpleaños"],
@@ -86,28 +84,24 @@
     ["desc", "Varianza muestral (definición)", String.raw`s^2=\frac{\sum(x_i-\bar x)^2}{n-1}`, "Tabla de desviaciones; se divide entre n − 1.", ED, "ed-8", "varianza tabla desviaciones n-1"],
     ["desc", "Varianza muestral (abreviada)", String.raw`s^2=\frac{\sum x_i^2-n\bar x^2}{n-1}=\frac{\sum x_i^2-(\sum x_i)^2/n}{n-1}`, "Con la columna de cuadrados; la que usa la calculadora.", ED, "ed-8", "varianza fórmula corta calculadora"],
     ["desc", "Varianza con frecuencias", String.raw`s^2=\frac{\sum f\,(x-\bar x)^2}{n-1}=\frac{\sum f\,x^2-n\bar x^2}{n-1}`, "Datos repetidos en tabla de frecuencias.", ED, "ed-8", "frecuencias agrupados"],
-    ["desc", "Desviación estándar", String.raw`s=\sqrt{s^2}\qquad \sigma=\sqrt{\frac{\sum(x_i-\mu)^2}{N}}\ \text{(población)}`, "En las unidades de los datos; calculadora: s_x y σ_x.", ED, "ed-4", "desviación típica sx sigma"],
+    ["desc", "Desviación estándar", String.raw`s=\sqrt{s^2}\qquad \sigma=\sqrt{\frac{\sum(x_i-\mu)^2}{N}}\ \text{(población)}`, "En las unidades de los datos; calculadora: sx y σx.", ED, "ed-4", "desviación típica sx sigma"],
     ["desc", "Cuartiles", String.raw`Q_1=\text{mediana de la mitad inferior},\qquad Q_3=\text{mediana de la mitad superior}`, "La mediana parte los datos ordenados en dos mitades; con n impar, la mediana no entra en ninguna. Excel: =MEDIANA de cada mitad.", ED, "ed-5", "cuartiles mediana mitades"],
     ["desc", "Percentil p", String.raw`L=\frac{p}{100}(n+1),\qquad P_p=x_{(k)}+d\,(x_{(k+1)}-x_{(k)}),\ L=k+d`, "Valor que deja el p % de los datos ordenados por debajo.", ED, "ed-p", "percentil posicion"],
     ["desc", "RIC y límites para atípicos", String.raw`\mathrm{RIC}=Q_3-Q_1\qquad Q_1-1{,}5\,\mathrm{RIC},\ \ Q_3+1{,}5\,\mathrm{RIC}`, "Diagrama de caja y datos atípicos.", ED, "ed-5", "boxplot atípicos rango intercuartílico"],
     ["desc", "Coeficiente de variación", String.raw`\mathrm{CV}=\frac{s}{\bar x}\ \text{(muestra)}\qquad \mathrm{CV}=\frac{\sigma}{\mu}\ \text{(población)}`, "Comparar dispersión de medidas en escalas distintas.", ED, "ed-6", "variación relativa"],
     ["desc", "Rango", String.raw`R=x_{\max}-x_{\min}`, "Distancia entre los extremos; depende solo de dos datos.", ED, "ed-d", "dispersion amplitud"],
 
-    ["muest", "Media muestral: centro y error estándar", String.raw`E(\bar X)=\mu\qquad \sigma_{\bar X}=\frac{\sigma}{\sqrt n}\qquad \widehat{\mathrm{EE}}(\bar X)=\frac{S}{\sqrt n}`, "Observaciones independientes. El promedio oscila menos que un dato.", MI, "mi-2", "error estándar media muestral"],
+    ["muest", "Media muestral: media y desviación", String.raw`E(\bar X)=\mu\qquad \sigma_{\bar X}=\frac{\sigma}{\sqrt n}`, "Observaciones independientes. El promedio oscila menos que un dato.", MI, "mi-2", "desviación media muestral"],
     ["muest", "Estandarizar la media", String.raw`Z=\frac{\bar X-\mu}{\sigma/\sqrt n}`, "Exacta con población normal; aproximada con n grande (TCL).", MI, "mi-2", "z media muestral"],
     ["muest", "Teorema central del límite", String.raw`\bar X\approx N\!\left(\mu,\frac{\sigma^2}{n}\right)\qquad \sum X_i\approx N(n\mu,\ n\sigma^2)`, "n grande, observaciones independientes de cualquier población con varianza finita.", MI, "mi-3", "tcl suma total normal"],
     ["muest", "Distribución t", String.raw`T=\frac{\bar X-\mu}{S/\sqrt n}\sim t_{n-1}`, "Población normal y σ desconocida.", MI, "mi-t", "student t grados libertad"],
     ["muest", "Varianza muestral y χ²", String.raw`\frac{(n-1)S^2}{\sigma^2}\sim\chi^2_{n-1}`, "Población normal; la χ² no es simétrica.", MI, "mi-chi", "chi cuadrado varianza"],
-    ["muest", "Error cuadrático medio", String.raw`\mathrm{ECM}(\hat\theta)=\mathrm{Var}(\hat\theta)+[E(\hat\theta)-\theta]^2`, "Comparar estimadores: varianza más sesgo al cuadrado.", MI, "mi-1", "ecm sesgo estimador"],
     ["ic", "Nivel de confianza y α", String.raw`1-\alpha:\ 90\,\%\to z_{0{,}95}=1{,}645\qquad 95\,\%\to z_{0{,}975}=1{,}960\qquad 99\,\%\to z_{0{,}995}=2{,}576`, "α/2 en cada cola; en la tabla acumulada se lee la columna 1 − α/2.", MI, "ic-2", "alfa nivel confianza cuantil"],
     ["ic", "Media con σ conocida (o n ≥ 30)", String.raw`\bar x-z_{1-\alpha/2}\frac{\sigma}{\sqrt n}<\mu<\bar x+z_{1-\alpha/2}\frac{\sigma}{\sqrt n}`, "Exacto con población normal y σ conocida; con n ≥ 30 y σ desconocida se usa s (aproximado).", MI, "mi-4", "intervalo z media"],
     ["ic", "Media con σ desconocida y n < 30", String.raw`\bar x-t_{1-\alpha/2}\frac{s}{\sqrt n}<\mu<\bar x+t_{1-\alpha/2}\frac{s}{\sqrt n},\quad \mathrm{GL}=n-1`, "Población normal y σ desconocida.", MI, "mi-4t", "intervalo t media"],
     ["ic", "Varianza", String.raw`\frac{(n-1)s^2}{\chi^2_{1-\alpha/2}}<\sigma^2<\frac{(n-1)s^2}{\chi^2_{\alpha/2}},\quad \mathrm{GL}=n-1`, "Población normal; no simétrico alrededor de s². Para σ, raíz de los límites.", MI, "mi-7", "intervalo varianza chi"],
 
 
-    ["reg", "Modelo de regresión lineal", String.raw`Y_i=\beta_0+\beta_1x_i+\varepsilon_i,\qquad \varepsilon_i\sim N(0,\sigma^2)`, "Predicción de Y a partir de x.", RC, "rc-1", "modelo lineal"],
-    ["reg", "Mínimos cuadrados", String.raw`b_1=\frac{S_{xy}}{S_{xx}}\qquad b_0=\bar y-b_1\bar x\qquad S_{xy}=\sum(x_i-\bar x)(y_i-\bar y)`, "La recta pasa por (x̄, ȳ).", RC, "rc-2", "pendiente intercepto recta"],
-    ["reg", "Correlación y R²", String.raw`r=\frac{S_{xy}}{\sqrt{S_{xx}S_{yy}}}\qquad R^2=1-\frac{\mathrm{SSE}}{\mathrm{SST}}=r^2\qquad \hat\sigma^2=\frac{\mathrm{SSE}}{n-2}`, "Bondad de ajuste y varianza residual.", RC, "rc-3", "correlación determinación residuos"],
 
   ];
 

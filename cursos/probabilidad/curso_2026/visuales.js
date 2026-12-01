@@ -254,7 +254,7 @@
       add(plot, "text", { x: (left + right) / 2, y: 318, "text-anchor": "middle", class: "v-axis-label" }, `media muestral x̄ (n = ${n})`);
       add(plot, "text", { x: left - 8, y: Y(maxC) + 6, "text-anchor": "end", class: "v-tick" }, String(Math.round(maxC)));
       add(plot, "text", { x: left - 8, y: bottom + 5, "text-anchor": "end", class: "v-tick" }, "0");
-      result.textContent = `${parent.label} · n = ${n} · M = ${fmt(values.length, 0)} muestras · E(X̄) = ${fmt(parent.mu, 2)} · EE = σ/√n = ${fmt(se, 3)}`;
+      result.textContent = `${parent.label} · n = ${n} · M = ${fmt(values.length, 0)} muestras · E(X̄) = ${fmt(parent.mu, 2)} · σ/√n = ${fmt(se, 3)}`;
       plot.setAttribute("aria-label", `TCL con población ${parent.label}, tamaño ${n}, ${values.length} muestras`);
     }
 

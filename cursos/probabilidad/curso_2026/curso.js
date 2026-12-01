@@ -949,6 +949,14 @@
     tablasBtn.title = "Tablas acumuladas Z, t y χ² (tecla T)";
     tablasBtn.addEventListener("click", () => abrirTabla());
     actions.insertBefore(tablasBtn, actions.firstChild);
+    if (!/\/(?:clases|index)\.html$/.test(window.location.pathname)) {
+      const casa = el("a", "home-link");
+      casa.href = "clases.html";
+      casa.title = "Todas las clases del curso";
+      casa.setAttribute("aria-label", "Todas las clases del curso");
+      casa.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11.2 12 3.5l9 7.7"/><path d="M5.5 9.3V20h4.7v-5.6h3.6V20h4.7V9.3"/></svg>';
+      actions.insertBefore(casa, actions.firstChild);
+    }
     const modeUrl = new URL(window.location.href);
     modeUrl.hash = ""; modeUrl.searchParams.delete("guia");
     if (readingMode) {

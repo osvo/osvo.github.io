@@ -740,3 +740,5 @@ dl.simbolos dd{margin:0;color:var(--muted);align-self:center}
 .ver-tabla{font:600 .78em var(--sans);color:var(--green);background:#eef4ec;border:1px solid #b9cdb3;border-radius:999px;padding:.05em .6em;margin:0 .15em;cursor:pointer;white-space:nowrap;vertical-align:.1em}
 .ver-tabla::before{content:"▦ ";font-weight:400}
 .ver-tabla:hover{background:var(--green);color:#fff}
+.chrome a.home-link{display:inline-flex;align-items:center;padding:7px 10px}
+.chrome a.home-link svg{display:block}

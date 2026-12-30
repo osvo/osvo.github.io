@@ -37,10 +37,9 @@
   });
 
   // --- LÓGICA DEL INTERRUPTOR DE PALETA DE COLORES ---
-  const PALETTES = ['one-dark', 'dracula', 'nord', 'tokyonight', 'catppuccin', 'night-owl'];
+  const PALETTES = ['one-dark', 'night-owl', 'dracula'];
   const PALETTE_NAMES = {
-    'one-dark': 'One Dark', 'dracula': 'Dracula', 'nord': 'Nord', 'tokyonight': 'Tokyo Night',
-    'catppuccin': 'Catppuccin', 'night-owl': 'Night Owl'
+    'one-dark': 'One Dark', 'night-owl': 'Night Owl', 'dracula': 'Dracula'
   };
 
   const paletteBtn = document.getElementById('togglePalette');
@@ -50,9 +49,18 @@
 
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
 
-  const setPalette = (palette) => {
+  // remember: guarda la elección para las próximas visitas. Sin elección, la paleta
+  // de cada visita sale al azar (script del <head>).
+  const setPalette = (palette, remember = false) => {
     if (!PALETTES.includes(palette)) return false;
     document.documentElement.setAttribute('data-palette', palette);
+    if (remember) {
+      try {
+        localStorage.setItem('site-palette', palette);
+      } catch (error) {
+        // La paleta cambia en esta visita aunque no se pueda guardar.
+      }
+    }
     if (paletteNameSpan) {
       paletteNameSpan.textContent = PALETTE_NAMES[palette] || palette;
     }
@@ -68,11 +76,11 @@
     const current = getCurrentPalette();
     const nextIndex = (PALETTES.indexOf(current) + 1) % PALETTES.length;
     const nextPalette = PALETTES[nextIndex];
-    setPalette(nextPalette);
+    setPalette(nextPalette, true);
   });
 
   // Usado por la terminal interactiva (js/shell.js).
-  window.__palettes = { list: PALETTES, names: PALETTE_NAMES, get: getCurrentPalette, set: setPalette };
+  window.__palettes = { list: PALETTES, names: PALETTE_NAMES, get: getCurrentPalette, set: palette => setPalette(palette, true) };
 
 
   // --- LÓGICA DE CONTROLES DE VENTANA (TERMINAL) ---

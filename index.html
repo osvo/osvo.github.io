@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="dark" data-palette="one-dark">
+<html lang="es" data-language="es" data-theme="dark" data-palette="one-dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -10,45 +10,62 @@
   <!-- Google Search Console verification -->
   <meta name="google-site-verification" content="BI-iyFF0lQpneSe5gL5F-cZA0fiBuTCAGFYFXftKkiU" />
 
+  <!-- Cada idioma tiene su propia dirección: español en "/" e inglés en "/en/" -->
+  <link rel="canonical" href="https://osvo.com.co/" />
+  <link rel="alternate" hreflang="es" href="https://osvo.com.co/" />
+  <link rel="alternate" hreflang="en" href="https://osvo.com.co/en/" />
+  <link rel="alternate" hreflang="x-default" href="https://osvo.com.co/en/" />
+
+  <!-- Vista previa al compartir el enlace (WhatsApp, LinkedIn, X…) -->
+  <meta property="og:type" content="website" />
   <meta property="og:title" content="Juan Camilo Osorio Oviedo" />
   <meta property="og:description" content="Juan Camilo Osorio Oviedo: experiencia, educación y enlaces." />
   <meta property="og:url" content="https://osvo.com.co/" />
   <meta property="og:locale" content="es_CO" />
   <meta property="og:locale:alternate" content="en_US" />
-  <link rel="canonical" href="https://osvo.com.co/" />
-  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://osvo.com.co/og.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Ventana de terminal con el retrato ASCII de Juan Camilo Osorio Oviedo: docente, ingeniero civil y M. Sc. en matemática aplicada." />
+  <meta name="twitter:card" content="summary_large_image" />
+
   <meta name="theme-color" content="#0b0f14" />
-  <link rel="icon" href="favicon.ico" type="image/x-icon">
-  <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
   <script>
     (() => {
-      const palettes = ['one-dark', 'dracula', 'nord', 'tokyonight', 'catppuccin', 'night-owl'];
-      document.documentElement.setAttribute('data-palette', palettes[Math.floor(Math.random() * palettes.length)]);
+      const root = document.documentElement;
+      const read = key => {
+        try {
+          return localStorage.getItem(key);
+        } catch (error) {
+          return null; // Algunos modos privados restringen el almacenamiento local.
+        }
+      };
 
-      const requestedLanguage = new URLSearchParams(location.search).get('lang');
-      let storedLanguage = null;
-      try {
-        storedLanguage = localStorage.getItem('site-language');
-      } catch (error) {
-        // Algunos modos privados restringen el almacenamiento local.
+      // Idioma: esta es la página en español. Solo se pasa a la inglesa si el visitante
+      // ya la eligió antes o si el enlace lo pide (?lang=en, de versiones anteriores).
+      const requested = new URLSearchParams(location.search).get('lang');
+      const stored = read('site-language');
+      if (requested === 'en' || (requested !== 'es' && stored === 'en')) {
+        location.replace('en/' + location.hash);
+        return;
       }
-      const browserLanguages = navigator.languages?.length ? navigator.languages : [navigator.language];
-      const detectedLanguage = browserLanguages.find(language => /^(es|en)(-|$)/i.test(language));
-      const language = /^(es|en)$/.test(requestedLanguage)
-        ? requestedLanguage
-        : /^(es|en)$/.test(storedLanguage)
-          ? storedLanguage
-          : detectedLanguage?.toLowerCase().startsWith('en') ? 'en' : 'es';
 
-      document.documentElement.lang = language;
-      document.documentElement.setAttribute('data-language', language);
+      // Paleta: la que eligió el visitante o, si no ha elegido, una al azar.
+      const palettes = ['one-dark', 'night-owl', 'dracula'];
+      const chosen = read('site-palette');
+      root.setAttribute('data-palette', palettes.includes(chosen)
+        ? chosen
+        : palettes[Math.floor(Math.random() * palettes.length)]);
 
       // Efecto de escritura (js/typewriter.js). Se oculta el texto antes del primer
       // pintado para evitar parpadeos; si el script no llega a ejecutarse, se muestra igual.
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.documentElement.classList.add('typing');
+        root.classList.add('typing');
         setTimeout(() => {
-          if (!window.__typewriterReady) document.documentElement.classList.remove('typing');
+          if (!window.__typewriterReady) root.classList.remove('typing');
         }, 2500);
       }
     })();
@@ -63,7 +80,7 @@
     "image": "https://osvo.com.co/favicon-48.png",
     "name": "Juan Camilo Osorio Oviedo",
     "alternateName": ["osvo", "Camilo Osorio", "Juan Camilo Osorio", "Camilo Osorio Oviedo"],
-    "jobTitle": "Docente",
+    "jobTitle": "Docente · Ingeniero civil · M. Sc. en Matemática Aplicada",
     "url": "https://osvo.com.co/",
     "affiliation": {
       "@type": "CollegeOrUniversity",
@@ -82,29 +99,29 @@
 </head>
 <body>
   <h1 class="sr-only">Juan Camilo Osorio Oviedo</h1>
-  <a class="badge sr-only" href="#sections">Saltar al contenido</a>
+  <a class="badge sr-only skip-link" href="#sections">Saltar al contenido</a>
   <a class="site-mark" href="#sections" aria-label="Volver al índice">
     <img src="favicon-48.png" width="48" height="48" alt="" decoding="async">
   </a>
   <div class="wrap">
     <div class="toolbar">
-      <button class="btn language-toggle" id="toggleLanguage" type="button" aria-live="polite">EN</button>
+      <a class="btn language-toggle" id="toggleLanguage" href="en/" hreflang="en" data-set-language="en" title="Ver en inglés" aria-label="Ver en inglés">EN</a>
       <button class="btn" id="togglePalette" title="Cambiar paleta de colores"><span id="paletteName">One Dark</span></button>
     </div>
     <div class="desk" id="desk">
       <!-- Ventana: Sections (índice) -->
-      <div class="terminal" id="sections" role="region" aria-label="sections/">
+      <div class="terminal" id="sections" role="region" aria-label="~">
         <div class="topbar">
           <div class="dots">
             <button class="dot red" aria-label="Cerrar"></button>
             <button class="dot yellow" aria-label="Minimizar"></button>
             <button class="dot green" aria-label="Maximizar ancho"></button>
           </div>
-          <div class="title">osvo — ~/sections</div>
+          <div class="title">osvo — ~</div>
           <div class="actions"></div>
         </div>
         <div class="screen">
-          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/</span>$</span> <span class="cmd">ls</span> <span class="arg">sections/</span></span>
+          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~</span>$</span> <span class="cmd">ls</span> <span class="arg">-F</span></span>
           <div class="card">
             <div class="line"><a href="#about">about/</a>  <a href="#education">education/</a>  <a href="#experience">experience/</a>  <a href="#skills">skills/</a>  <a href="#projects">projects/</a>  <a href="#links">links/</a></div>
           </div>
@@ -123,7 +140,7 @@
           <div class="actions"></div>
         </div>
         <div class="screen">
-          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/</span>$</span> <span class="about-cat"><span class="cmd">cat</span> <span class="file">about.txt</span></span><span class="about-fastfetch"><span class="cmd">fastfetch</span> <span class="arg">--logo osvo</span></span></span>
+          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/about</span>$</span> <span class="about-cat"><span class="cmd">cat</span> <span class="file">about.txt</span></span><span class="about-fastfetch"><span class="cmd">fastfetch</span> <span class="arg">--logo osvo</span></span></span>
           <div class="card about-card" aria-labelledby="h-name">
             <div class="about-mark" aria-hidden="true">
               <pre class="ascii-avatar ansi-logo">                                    <span class="ansi-c0">&#x27;,:^</span>    <span class="ansi-c0">`&quot;^.</span>
@@ -207,7 +224,7 @@
           <div class="actions"></div>
         </div>
         <div class="screen">
-          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/</span>$</span> <span class="cmd">cat</span> <span class="file">education.md</span></span>
+          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/education</span>$</span> <span class="cmd">cat</span> <span class="file">education.md</span></span>
           <section class="card" aria-labelledby="h-edu">
             <h2 id="h-edu"># Educación</h2>
             <ul class="education-list">
@@ -242,7 +259,7 @@
           <div class="actions"></div>
         </div>
         <div class="screen">
-          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/</span>$</span> <span class="cmd">cat</span> <span class="file">experience.log</span></span>
+          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/experience</span>$</span> <span class="cmd">cat</span> <span class="file">experience.log</span></span>
           <section class="card" aria-labelledby="h-exp">
             <h2 id="h-exp"># Experiencia</h2>
             <ul class="experience-list">
@@ -287,7 +304,7 @@
           <div class="actions"></div>
         </div>
         <div class="screen">
-          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/</span>$</span> <span class="cmd">cat</span> <span class="file">skills.json</span></span>
+          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/skills</span>$</span> <span class="cmd">cat</span> <span class="file">skills.json</span></span>
           <section class="card" aria-labelledby="h-skills">
             <h2 id="h-skills"># Habilidades</h2>
             <div class="grid">
@@ -319,7 +336,7 @@
           <div class="actions"></div>
         </div>
         <div class="screen">
-          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/</span>$</span> <span class="cmd">tree</span> <span class="arg">projects/</span></span>
+          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/projects</span>$</span> <span class="cmd">tree</span></span>
           <section class="card" aria-labelledby="h-proj">
             <h2 id="h-proj"># Proyectos</h2>
             <ul>
@@ -344,7 +361,7 @@
           <div class="actions"></div>
         </div>
         <div class="screen">
-          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/</span>$</span> <span class="cmd">ls</span> <span class="arg">links/</span></span>
+          <span class="line"><span class="prompt"><span class="user">osvo</span>@<span class="host">cv</span>:<span class="path">~/links</span>$</span> <span class="cmd">ls</span></span>
           <section class="card" aria-labelledby="h-links">
             <h2 id="h-links"># Enlaces</h2>
             <ul>
@@ -358,8 +375,12 @@
         </div>
       </div>
     </div>
-      <div class="footer">© <span id="yearRoman">MMXXVI</span> — Juan Camilo Osorio Oviedo — Hecho con HTML, CSS y JavaScript.</div>
   </div>
+  <footer class="footer">
+    <span>© <span id="yearRoman">MMXXVI</span> — Juan Camilo Osorio Oviedo</span>
+    <span class="footer-dash" aria-hidden="true">—</span>
+    <span class="footer-tech">Hecho con HTML, CSS y JavaScript</span>
+  </footer>
   <script src="js/i18n.js" defer></script>
   <script src="js/main.js" defer></script>
   <script src="js/letter-glitch.js" defer></script>

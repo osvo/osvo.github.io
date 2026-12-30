@@ -4,7 +4,8 @@
   const config = {
     glitchSpeed: 100,       // ms entre tandas de letras nuevas
     updateRatio: 0.05,      // fracción de letras que cambian en cada tanda
-    transitionMs: 333,      // duración de la transición de color (≈ 20 frames a 60 Hz)
+    transitionMs: 333,      // duración de la transición de color (≈ 10 frames a 30 fps)
+    frameMs: 30,            // mínimo entre frames: ≈ 30 fps (a 60 fps el navegador trabaja unas 1,6 veces más)
     smooth: true,
     centerVignette: true,
     outerVignette: true
@@ -191,6 +192,10 @@
   function animate(now) {
     if (document.hidden || !motionEnabled) {
       animationId = null;
+      return;
+    }
+    if (now - lastFrameTime < config.frameMs) {
+      animationId = requestAnimationFrame(animate);
       return;
     }
     // Se limita dt para que una pestaña que vuelve de segundo plano no salte.

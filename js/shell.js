@@ -1,7 +1,10 @@
 /**
- * @file Terminal interactiva dentro de la ventana ~/sections.
- * El visitante puede escribir comandos (help, ls, cd, cat, theme, lang, calc…),
- * con autocompletado (Tab), historial (↑ ↓) y el atajo "/" para enfocarla.
+ * @file Terminal interactiva dentro de la primera ventana (~).
+ * Sigue las reglas de una terminal de Linux: "~" es la carpeta personal, las carpetas
+ * terminan en "/" (como en ls -F), los archivos no, y las rutas pueden ser relativas
+ * (.., ~/links) o absolutas (/home/osvo/links). Todos los comandos que muestran las
+ * ventanas del sitio funcionan también al escribirlos aquí.
+ * Autocompletado (Tab), historial (↑ ↓) y el atajo "/" para enfocarla.
  * Todo el texto del usuario se inserta con textContent: nunca como HTML.
  */
 (function() {
@@ -10,46 +13,47 @@
   const screen = document.querySelector('#sections .screen');
   if (!screen) return;
 
-  // --- Sistema de archivos ficticio: una carpeta por ventana del sitio. ---
-  const SECTIONS = {
+  // --- Carpeta personal: una carpeta por ventana del sitio, con su archivo dentro. ---
+  const HOME = '/home/osvo';
+  const DIRS = {
     about: 'about.txt',
     education: 'education.md',
     experience: 'experience.log',
     skills: 'skills.json',
-    projects: null,  // carpeta: su contenido son los enlaces de la ventana
+    projects: null,  // su contenido son los enlaces de la ventana
     links: null
   };
-  const SECTION_NAMES = Object.keys(SECTIONS);
-  const FILE_TO_SECTION = Object.fromEntries(
-    SECTION_NAMES.filter(name => SECTIONS[name]).map(name => [SECTIONS[name], name])
-  );
+  const DIR_NAMES = Object.keys(DIRS);
+  const HELP_FILE = 'help.txt';
 
   const TEXT = {
     es: {
-      placeholder: 'escribe help',
       inputLabel: 'Terminal interactiva: escribe un comando',
       help: [
-        ['help', 'muestra esta ayuda'],
         ['ls [carpeta]', 'lista el contenido'],
-        ['cd <sección>', 'abre una sección (cd .. vuelve)'],
+        ['tree [carpeta]', 'lista el contenido en forma de árbol'],
+        ['cd <carpeta>', 'abre una sección (cd .. vuelve)'],
         ['cat <archivo>', 'muestra un archivo'],
         ['open <enlace>', 'abre un enlace (p. ej. open github)'],
         ['whoami', '¿quién es osvo?'],
-        ['fastfetch', 'ficha del sistema'],
+        ['fastfetch', 'ficha de presentación'],
         ['theme [nombre]', 'cambia la paleta de colores'],
         ['lang <es|en>', 'cambia el idioma'],
         ['motion [on|off]', 'anima o pausa el fondo'],
         ['calc <expresión>', 'calculadora (p. ej. calc sqrt(2)^2)'],
         ['email', 'escríbeme'],
         ['history', 'comandos anteriores'],
-        ['clear', 'limpia la pantalla (Ctrl+L)']
+        ['clear', 'limpia la pantalla (Ctrl+L)'],
+        ['help', 'muestra esta ayuda']
       ],
       helpFooter: 'Tab autocompleta · ↑ ↓ historial · / enfoca la terminal',
       notFound: cmd => `bash: ${cmd}: orden no encontrada`,
       didYouMean: cmd => `¿Quisiste decir «${cmd}»?`,
-      noSuchFile: name => `no existe el archivo o la carpeta: ${name}`,
-      notADir: name => `no es una carpeta: ${name}`,
-      isADir: name => `es una carpeta: ${name} (prueba con cd ${name})`,
+      noSuchFile: 'No existe el archivo o el directorio',
+      noAccess: name => `no se puede acceder a '${name}'`,
+      notADir: 'No es un directorio',
+      isADir: 'Es un directorio',
+      missing: 'falta un archivo como argumento',
       opening: name => `abriendo ${name}…`,
       themeNow: name => `paleta: ${name}`,
       themeUnknown: name => `paleta desconocida: ${name}`,
@@ -66,30 +70,32 @@
       openUsage: name => `uso: open <enlace>   enlaces: ${name}`
     },
     en: {
-      placeholder: 'type help',
       inputLabel: 'Interactive terminal: type a command',
       help: [
-        ['help', 'show this help'],
         ['ls [dir]', 'list contents'],
-        ['cd <section>', 'open a section (cd .. goes back)'],
+        ['tree [dir]', 'list contents as a tree'],
+        ['cd <dir>', 'open a section (cd .. goes back)'],
         ['cat <file>', 'show a file'],
         ['open <link>', 'open a link (e.g. open github)'],
         ['whoami', 'who is osvo?'],
-        ['fastfetch', 'system info'],
+        ['fastfetch', 'introduction card'],
         ['theme [name]', 'change the color palette'],
         ['lang <es|en>', 'change the language'],
         ['motion [on|off]', 'animate or pause the background'],
         ['calc <expression>', 'calculator (e.g. calc sqrt(2)^2)'],
         ['email', 'write to me'],
         ['history', 'previous commands'],
-        ['clear', 'clear the screen (Ctrl+L)']
+        ['clear', 'clear the screen (Ctrl+L)'],
+        ['help', 'show this help']
       ],
       helpFooter: 'Tab completes · ↑ ↓ history · / focuses the terminal',
       notFound: cmd => `bash: ${cmd}: command not found`,
       didYouMean: cmd => `Did you mean "${cmd}"?`,
-      noSuchFile: name => `no such file or directory: ${name}`,
-      notADir: name => `not a directory: ${name}`,
-      isADir: name => `is a directory: ${name} (try cd ${name})`,
+      noSuchFile: 'No such file or directory',
+      noAccess: name => `cannot access '${name}'`,
+      notADir: 'Not a directory',
+      isADir: 'Is a directory',
+      missing: 'missing file operand',
       opening: name => `opening ${name}…`,
       themeNow: name => `palette: ${name}`,
       themeUnknown: name => `unknown palette: ${name}`,
@@ -131,23 +137,26 @@
   input.setAttribute('autocapitalize', 'off');
   input.setAttribute('autocorrect', 'off');
   input.setAttribute('enterkeyhint', 'send');
-  form.append(promptLabel, input);
+  // Cursor en espera: se ve mientras la línea está vacía y sin foco (styles/main.css).
+  input.placeholder = ' ';
+  const cursor = el('span', 'shell-cursor', '▌');
+  cursor.setAttribute('aria-hidden', 'true');
+  form.append(promptLabel, cursor, input);
   shell.append(output, form);
   screen.appendChild(shell);
 
-  let cwd = '';  // '' = ~/
+  let cwd = '';  // '' = ~
   const history = [];
   let historyIndex = 0;
 
   const renderPrompt = (target, path = cwd) => {
     target.replaceChildren(
       el('span', 'user', 'osvo'), '@', el('span', 'host', 'cv'), ':',
-      el('span', 'path', `~/${path ? path + '/' : ''}`), '$'
+      el('span', 'path', `~${path ? '/' + path : ''}`), '$'
     );
   };
 
   const updateLanguage = () => {
-    input.placeholder = t().placeholder;
     input.setAttribute('aria-label', t().inputLabel);
   };
 
@@ -183,17 +192,94 @@
   };
 
   // Enlaces reales de las ventanas projects/ y links/, en el idioma actual.
-  const linksOf = section =>
-    Array.from(document.querySelectorAll(`#${section} .card a[href]`)).map(a => ({
+  const linksOf = dir =>
+    Array.from(document.querySelectorAll(`#${dir} .card a[href]`)).map(a => ({
       name: a.textContent.trim(),
       slug: a.textContent.trim().toLowerCase().replace(/\s+/g, '-'),
       href: a.href
     }));
   const allLinks = () => [...linksOf('links'), ...linksOf('projects')];
 
-  // --- Navegación ---
+  // --- Rutas ---
+  // Devuelve { type: 'dir', dir } | { type: 'file', file } | { type: 'link', link } | null.
+  const resolve = (arg = '~') => {
+    let rest = arg;
+    let parts = cwd ? [cwd] : [];
+    if (/^~(\/|$)/.test(rest)) {
+      parts = [];
+      rest = rest.slice(1);
+    } else if (rest === HOME || rest.startsWith(HOME + '/')) {
+      parts = [];
+      rest = rest.slice(HOME.length);
+    } else if (rest.startsWith('/')) {
+      return null;
+    }
+    for (const part of rest.split('/')) {
+      if (part === '' || part === '.') continue;
+      if (part === '..') parts.pop();
+      else parts.push(part);
+    }
+    if (!parts.length) return { type: 'dir', dir: '' };
+    const [first, second] = parts;
+    if (parts.length === 1) {
+      if (Object.hasOwn(DIRS, first)) return { type: 'dir', dir: first };
+      if (first === HELP_FILE) return { type: 'file', file: HELP_FILE };
+    }
+    if (parts.length === 2 && Object.hasOwn(DIRS, first)) {
+      if (DIRS[first] === second) return { type: 'file', file: second };
+      const target = DIRS[first] ? null : linksOf(first).find(l => l.slug === second.toLowerCase());
+      if (target) return { type: 'link', link: target };
+    }
+    return null;
+  };
+
+  // Si la ruta no existe desde la carpeta actual, se busca desde "~" (como CDPATH en bash),
+  // y un archivo se encuentra también por su nombre: así "cd links" o "cat education.md"
+  // funcionan desde cualquier carpeta.
+  const find = arg => {
+    const file = Object.values(DIRS).includes(arg) ? { type: 'file', file: arg } : null;
+    return resolve(arg) || resolve(`~/${arg}`) || file;
+  };
+
+  // --- Listados ---
+  const dirLink = name => link(`${name}/`, `#${name}`, () => run(`cd ${name}`));
+  const fileLink = file => link(file, '#shellInput', () => run(`cat ${file}`));
+  const helpLink = () => link(HELP_FILE, '#shellInput', () => run(`cat ${HELP_FILE}`));
+  const contentsOf = dir => {
+    if (!dir) return [...DIR_NAMES.map(dirLink), helpLink()];
+    if (DIRS[dir]) return [fileLink(DIRS[dir])];
+    return linksOf(dir).map(item => link(item.name, item.href));
+  };
+
+  const printTree = (dir, indent = '') => {
+    const items = contentsOf(dir);
+    items.forEach((item, i) => {
+      const last = i === items.length - 1;
+      print(el('span', 'muted', indent + (last ? '└── ' : '├── ')), item);
+      if (!dir && DIR_NAMES[i]) printTree(DIR_NAMES[i], indent + (last ? '    ' : '│   '));
+    });
+  };
+
+  const printHelp = () => {
+    t().help.forEach(([cmd, description]) => {
+      const row = el('div', 'help-row');
+      row.append(el('span', 'cmd', cmd), el('span', 'muted', description));
+      output.appendChild(row);
+    });
+    printMuted(t().helpFooter);
+  };
+
+  // Imprime en la terminal el mismo contenido que muestra una ventana.
+  const printCopy = selector => {
+    const source = document.querySelector(selector);
+    if (!source) return;
+    const block = el('div', 'shell-file');
+    block.append(...Array.from(source.cloneNode(true).childNodes));
+    block.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+    output.appendChild(block);
+  };
+
   const openSection = name => {
-    printMuted(t().opening(`~/${name}`));
     input.blur();
     if (window.__openFocusScroll) {
       window.__openFocusScroll(name, true);
@@ -202,31 +288,8 @@
     }
   };
 
-  const normalizePath = arg => {
-    let path = (arg || '').trim().replace(/^~\/?/, '').replace(/^\.\//, '').replace(/\/+$/, '');
-    if (!path) return '';
-    if (path === '..') return '';
-    if (path.startsWith('../')) path = path.slice(3);
-    return path;
-  };
-
-  const sectionLinks = () => {
-    const line = print();
-    SECTION_NAMES.forEach((name, i) => {
-      if (i) line.append('  ');
-      line.appendChild(link(`${name}/`, `#${name}`, () => run(`cd ${name}`)));
-    });
-  };
-
-  const listSection = name => {
-    if (SECTIONS[name]) {
-      const file = SECTIONS[name];
-      print(link(file, `#${name}`, () => run(`cat ${file}`)));
-      return;
-    }
-    const items = linksOf(name);
-    items.forEach((item, i) => print(el('span', 'muted', i === items.length - 1 ? '└── ' : '├── '), link(item.name, item.href)));
-  };
+  // Las opciones (-F, -la, --logo osvo) se aceptan sin efecto.
+  const operands = args => args.filter(arg => !arg.startsWith('-'));
 
   // --- Calculadora: descenso recursivo, sin eval. ---
   const calc = source => {
@@ -304,56 +367,55 @@
 
   // --- Comandos ---
   const COMMANDS = {
-    help() {
-      const rows = t().help;
-      const width = Math.max(...rows.map(([c]) => c.length)) + 2;
-      rows.forEach(([cmd, desc]) => print(el('span', 'cmd', cmd.padEnd(width)), el('span', 'muted', desc)));
-      printMuted(t().helpFooter);
-    },
+    help: printHelp,
     ls(args) {
-      const target = args.length ? normalizePath(args[0]) : cwd;
-      if (!target) return sectionLinks();
-      if (target in SECTIONS) return listSection(target);
-      if (target in FILE_TO_SECTION) return print(target);
-      printError(`ls: ${t().noSuchFile(args[0])}`);
+      const [arg = '.'] = operands(args);
+      const target = find(arg);
+      if (!target) return printError(`ls: ${t().noAccess(arg)}: ${t().noSuchFile}`);
+      if (target.type !== 'dir') return print(arg);
+      const line = print();
+      contentsOf(target.dir).forEach((item, i) => line.append(i ? '  ' : '', item));
+    },
+    tree(args) {
+      const [arg = '.'] = operands(args);
+      const target = find(arg);
+      if (target?.type !== 'dir') return printError(`tree: ${arg}: ${target ? t().notADir : t().noSuchFile}`);
+      print(el('span', 'path', arg));
+      printTree(target.dir);
     },
     cd(args) {
-      const target = normalizePath(args[0]);
-      if (!target) {
-        cwd = '';
-        renderPrompt(promptLabel);
-        return;
-      }
-      if (target in SECTIONS) {
-        cwd = target;
-        renderPrompt(promptLabel);
-        return openSection(target);
-      }
-      if (target in FILE_TO_SECTION) return printError(`cd: ${t().notADir(args[0])}`);
-      printError(`cd: ${t().noSuchFile(args[0])}`);
+      const [arg = '~'] = operands(args);
+      const target = find(arg);
+      if (!target) return printError(`bash: cd: ${arg}: ${t().noSuchFile}`);
+      if (target.type !== 'dir') return printError(`bash: cd: ${arg}: ${t().notADir}`);
+      cwd = target.dir;
+      renderPrompt(promptLabel);
+      if (cwd) openSection(cwd);
     },
     cat(args) {
-      if (!args.length) return printError('cat: ' + t().noSuchFile(''));
-      const target = normalizePath(args[0]);
-      const section = FILE_TO_SECTION[target] || FILE_TO_SECTION[target.split('/').pop()] ||
-        (SECTIONS[target] ? target : null);
-      if (section) return openSection(section);
-      if (target in SECTIONS) return printError(`cat: ${t().isADir(target)}`);
-      printError(`cat: ${t().noSuchFile(args[0])}`);
+      const [arg] = operands(args);
+      if (!arg) return printError(`cat: ${t().missing}`);
+      const target = find(arg);
+      if (!target) return printError(`cat: ${arg}: ${t().noSuchFile}`);
+      if (target.type === 'dir') return printError(`cat: ${arg}: ${t().isADir}`);
+      if (target.type === 'link') return print(link(target.link.href, target.link.href));
+      if (target.file === HELP_FILE) return printHelp();
+      const dir = DIR_NAMES.find(name => DIRS[name] === target.file);
+      printCopy(dir === 'about' ? '#about .about-code' : `#${dir} .card`);
     },
     open(args) {
       const links = allLinks();
       const query = (args[0] || '').toLowerCase();
       if (!query) return printMuted(t().openUsage(links.map(l => l.slug).join(', ')));
-      const target = normalizePath(query);
-      if (target in SECTIONS || target in FILE_TO_SECTION) return COMMANDS.cat([target]);
-      const match = links.find(l => l.slug === query) || links.find(l => l.slug.startsWith(query));
-      if (!match) return printError(`open: ${t().noSuchFile(args[0])}`);
+      const target = find(query);
+      if (target?.type === 'dir' && target.dir) return openSection(target.dir);
+      const match = target?.link || links.find(l => l.slug === query) || links.find(l => l.slug.startsWith(query));
+      if (!match) return printError(`open: ${args[0]}: ${t().noSuchFile}`);
       printMuted(t().opening(match.href));
       window.open(match.href, '_blank', 'noopener');
     },
     pwd() {
-      print(`/home/osvo${cwd ? '/' + cwd : ''}`);
+      print(HOME + (cwd ? '/' + cwd : ''));
     },
     whoami() {
       const values = document.querySelectorAll('#about .fetch-row .fetch-value');
@@ -362,7 +424,7 @@
       if (values[2]) printMuted(values[2].textContent.trim());
     },
     fastfetch() {
-      openSection('about');
+      printCopy(matchMedia('(min-width: 900px)').matches ? '#about .about-info .fetch-info' : '#about .about-code');
     },
     theme(args) {
       const palettes = window.__palettes;
@@ -393,8 +455,11 @@
     lang(args) {
       const lang = (args[0] || '').toLowerCase();
       if (lang !== 'es' && lang !== 'en') return printMuted(t().langNow(document.documentElement.lang) + '   (lang es | lang en)');
-      window.__setLanguage?.(lang);
-      printMuted(t().langNow(lang));
+      // El cambio es asíncrono: se responde cuando la página ya está en el nuevo idioma.
+      Promise.resolve(window.__setLanguage?.(lang)).then(() => {
+        printMuted(t().langNow(lang));
+        scrollOutput();
+      });
     },
     motion(args) {
       if (!window.__setBackgroundMotion) return;
@@ -436,12 +501,12 @@
     vim() { printMuted(t().vim); }
   };
   const ALIASES = {
-    neofetch: 'fastfetch', dir: 'ls', ll: 'ls', cls: 'clear', man: 'help', '?': 'help',
+    neofetch: 'fastfetch', less: 'cat', more: 'cat', bat: 'cat', 'xdg-open': 'open', dir: 'ls', ll: 'ls', cls: 'clear', man: 'help', '?': 'help',
     palette: 'theme', mail: 'email', contact: 'email', nano: 'vim', emacs: 'vim',
     vi: 'vim', logout: 'exit'
   };
   // Comandos que aparecen en el autocompletado (los "chistes" quedan ocultos).
-  const VISIBLE = ['help', 'ls', 'cd', 'cat', 'open', 'pwd', 'whoami', 'fastfetch', 'theme', 'lang',
+  const VISIBLE = ['help', 'ls', 'tree', 'cd', 'cat', 'open', 'pwd', 'whoami', 'fastfetch', 'theme', 'lang',
     'motion', 'calc', 'email', 'history', 'clear', 'echo', 'date'];
 
   const levenshtein = (a, b) => {
@@ -471,17 +536,22 @@
 
     const [word, ...args] = line.split(/\s+/);
     const name = word.toLowerCase();
-    const command = COMMANDS[name] || COMMANDS[ALIASES[name]];
+    const command = [name, ALIASES[name]].filter(key => Object.hasOwn(COMMANDS, key)).map(key => COMMANDS[key])[0];
+    const target = command ? null : find(word);
     if (command) {
       command(args, line);
+    } else if (target?.type === 'dir') {
+      COMMANDS.cd([word]);  // como en bash con autocd: el nombre de una carpeta entra en ella
     } else {
       printError(t().notFound(word));
       const guess = VISIBLE
         .map(cmd => [cmd, levenshtein(name, cmd)])
         .sort((a, b) => a[1] - b[1])[0];
-      if (guess && guess[1] <= 2 && name.length > 1) printMuted(t().didYouMean(guess[0]));
+      if (target) printMuted(t().didYouMean(`cat ${word}`));
+      else if (guess && guess[1] <= 2 && name.length > 1) printMuted(t().didYouMean(guess[0]));
     }
-    scrollOutput();
+    // Si la respuesta no cabe, se ve desde su primera línea; si cabe, queda abajo.
+    output.scrollTop = echo.offsetTop - output.offsetTop;
   }
 
   const scrollOutput = () => {
@@ -489,6 +559,17 @@
   };
 
   // --- Autocompletado ---
+  const pathOptions = (word, command) => {
+    const base = word.slice(0, word.lastIndexOf('/') + 1);
+    const at = resolve(base || '.');
+    if (at?.type !== 'dir') return [];
+    if (command === 'cat') {
+      if (!base) return [...Object.values(DIRS).filter(Boolean), HELP_FILE];
+      return (at.dir ? [DIRS[at.dir]].filter(Boolean) : [...DIR_NAMES.map(name => `${name}/`), HELP_FILE]).map(name => base + name);
+    }
+    return at.dir && base ? [] : DIR_NAMES.map(name => `${base}${name}/`);
+  };
+
   const completionsFor = value => {
     const parts = value.split(/\s+/);
     if (parts.length === 1) return { prefix: '', options: VISIBLE, word: parts[0] };
@@ -497,8 +578,7 @@
     const prefix = value.slice(0, value.length - word.length);
     const command = ALIASES[name] || name;
     let options = [];
-    if (command === 'cd' || command === 'ls') options = SECTION_NAMES.map(n => n + '/');
-    else if (command === 'cat') options = [...Object.keys(FILE_TO_SECTION), ...SECTION_NAMES.map(n => n + '/')];
+    if (['cd', 'ls', 'tree', 'cat'].includes(command)) options = pathOptions(word, command);
     else if (command === 'open') options = allLinks().map(l => l.slug);
     else if (command === 'theme') options = [...(window.__palettes?.list || []), 'next', 'random'];
     else if (command === 'lang') options = ['es', 'en'];
@@ -571,6 +651,9 @@
       input.blur();
     }
   });
+
+  // help.txt al final del listado. Se agrega aquí porque sin este script no haría nada.
+  screen.querySelector('.card .line')?.append('  ', helpLink());
 
   // Clic en cualquier parte vacía de la terminal: enfocar la entrada.
   shell.addEventListener('click', event => {
